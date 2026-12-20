@@ -1,9 +1,12 @@
 # Armain Perfumería — guía rápida
 
+El sitio funciona en **Vercel** (las páginas para Google se generan en el servidor con `api/ssr.js`).
+Importante: subí TODA la carpeta (incluida `api/` y `vercel.json`).
+
 ## 1) Firebase (una sola vez)
 1. Authentication → Sign-in method → activar **Email/Contraseña**.
-2. Authentication → Users → **Add user** (tu email + contraseña de administrador).
-3. Firestore Database → Rules → pegar esto (cambiá el email por el tuyo) y **Publicar**:
+2. Authentication → Users → **Add user** (tu email de administrador).
+3. Firestore Database → Rules → pegar y **Publicar**:
 
 ```
 rules_version = '2';
@@ -12,7 +15,7 @@ service cloud.firestore {
     match /{document=**} {
       allow read: if true;
       allow write: if request.auth != null
-                   && request.auth.token.email == "TU_EMAIL@ejemplo.com";
+                   && request.auth.token.email == "admin@armain.com";
     }
   }
 }
@@ -20,13 +23,17 @@ service cloud.firestore {
 4. Authentication → Settings → Authorized domains → agregar tu dominio de Vercel.
 
 ## 2) Cloudinary (una sola vez)
-Settings → Upload → Upload presets → **Add upload preset**:
-nombre `armain_unsigned`, Signing mode **Unsigned** → Save.
-(El API Secret NUNCA va en el sitio. Regenerálo porque se compartió en un chat.)
+Settings → Upload → Upload presets → Add: nombre `armain_unsigned`, Signing mode **Unsigned**.
+(Regenerá el API Secret: se compartió en un chat. El sitio no lo usa.)
 
 ## 3) Publicar
-Subí la carpeta a un repositorio de GitHub → en Vercel "Add New Project" → importá el repo → Deploy.
-La tienda queda en `/` y el panel en `/admin.html`.
+GitHub → Vercel "Add New Project" → importar el repo → Deploy.
+Los cambios del panel se ven en la tienda en en unos 30 segundos (caché).
 
-## 4) Primer uso
-Entrá a `/admin.html` → Productos / Slides / WhatsApp.
+## 4) SEO y GEO (hacelo una vez publicado)
+- **Google Search Console**: agregá tu dominio y enviá `https://TU-DOMINIO/sitemap.xml`.
+- **Bing Webmaster Tools**: importá el sitio desde Search Console (alimenta a ChatGPT y Copilot).
+- El sitio ya incluye: `robots.txt` (permite a Google y a los rastreadores de IA), `sitemap.xml` y `llms.txt` automáticos,
+  datos estructurados (Product, Organization, BreadcrumbList, FAQPage, BlogPosting), URLs limpias, títulos y descripciones por página.
+- Buenas prácticas al cargar contenido: descripciones únicas y completas por perfume, categorías con texto,
+  un artículo de blog por semana enlazando a tus perfumes, y preguntas frecuentes en las landings.

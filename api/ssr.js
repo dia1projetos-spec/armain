@@ -67,7 +67,7 @@ function home(d,o){
   const S=sl.length?sl:[{title:"El arte de la perfumería",subtitle:"Fragancias que cuentan tu historia"}];
   const hero=S.map((s,i)=>`<div class="slide${i?"":" on"}">${s.media?(s.media.type==="video"?`<video src="${vid(s.media)}" poster="${img(s.media,1600)}" muted loop playsinline ${i?"":"autoplay"}></video>`:`<img src="${img(s.media,1600)}" alt="${h(s.title)}"${fb(s.media)} ${i?'loading="lazy"':'fetchpriority="high"'}>`):""}<div class="cap">${swash}<h2>${h(s.title)}</h2>${s.subtitle?`<p>${h(s.subtitle)}</p>`:""}<a class="btn" href="#catalogo">Ver colección</a></div></div>`).join("");
   const used=d.C.filter(c=>d.P.some(p=>(p.cats||[]).includes(c.id)));
-  const body=`<section id="hero" aria-label="Destacados"><h1 class="sr">${NAME}: perfumes y fragancias en Argentina</h1>${hero}</section>
+  const body=`<section id="hero" aria-label="Destacados"${sl.length?"":" data-fallback"}><h1 class="sr">${NAME}: perfumes y fragancias en Argentina</h1>${hero}</section>
 <main class="wrap"><section id="catalogo"><h2 class="title">Nuestra colección</h2>
 ${used.length?`<div class="chips" role="group" aria-label="Categorías"><button class="chip on" data-cat="">Todos</button>${used.map(c=>`<button class="chip" data-cat="${h(c.id)}">${h(c.name)}</button>`).join("")}</div>`:""}
 <div class="search"><input id="q" type="search" placeholder="Buscar una fragancia o marca" aria-label="Buscar"></div>
@@ -148,12 +148,13 @@ module.exports=async(req,res)=>{
     else if(r==="lp"){const p=f(d.P);if(p&&p.lpOn)out=landing(d,o,p);else if(p){res.statusCode=302;res.setHeader("Location",url(p));return res.end()}else{code=404;out=notFound(d,o)}}
     else if(r==="blog")out=blog(d,o);
     else if(r==="post"){const b=f(d.B);out=b?post(d,o,b):(code=404,notFound(d,o))}
+    else if(r==="debug"){t="application/json; charset=utf-8";out=JSON.stringify({productos:d.P.length,categorias:d.C.length,slides:d.S.map(x=>({titulo:x.title,activo:x.active,imagen:x.media?.url||null,tipo:x.media?.type||null})),articulos:d.B.length},null,1)}
     else if(r==="sitemap"){t="application/xml; charset=utf-8";out=sitemap(d,o)}
     else if(r==="robots"){t="text/plain; charset=utf-8";out=robots(o)}
     else if(r==="llms"){t="text/plain; charset=utf-8";out=llms(d,o)}
     else{code=404;out=notFound(d,o)}
     res.statusCode=code;res.setHeader("Content-Type",t);
-    res.setHeader("Cache-Control",code===200?"public, s-maxage=10, stale-while-revalidate=30":"public, s-maxage=30");
+    res.setHeader("Cache-Control",r==="debug"?"no-store":code===200?"public, s-maxage=10, stale-while-revalidate=30":"public, s-maxage=30");
     res.end(out);
-  }catch(e){console.error(e);res.statusCode=503;res.setHeader("Retry-After","60");res.setHeader("Content-Type","text/plain; charset=utf-8");res.end("Servicio no disponible momentáneamente. Reintentá en un minuto.")}
+  }catch(e){console.error(e);res.statusCode=503;if(req.query.r==="debug")return res.end(JSON.stringify({error:String(e.message)}));res.setHeader("Retry-After","60");res.setHeader("Content-Type","text/plain; charset=utf-8");res.end("Servicio no disponible momentáneamente. Reintentá en un minuto.")}
 };

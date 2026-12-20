@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Panel de administración · Armain</title><meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#172338"><link rel="icon" href="img/icon-192.png">
+<meta name="theme-color" content="#172338"><link rel="icon" href="/img/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css">
+<link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
 <div id="boot"><span class="spin"></span></div>
 
 <main id="login" class="lg" hidden>
   <div class="lg-card">
-    <img src="img/logo.png" alt="Armain Perfumería">
+    <img src="/img/logo.png" alt="Armain Perfumería">
     <h1>Panel de administración</h1>
     <p>Ingresá con tu cuenta para gestionar la tienda.</p>
     <form id="loginForm" novalidate>
@@ -21,21 +21,23 @@
       <div id="lerr" class="err" role="alert" hidden></div>
       <button class="btn" id="lbtn" type="submit">Ingresar</button>
     </form>
-    <a class="back" href="index.html">← Volver a la tienda</a>
+    <a class="back" href="/">← Volver a la tienda</a>
   </div>
 </main>
 
 <div id="panel" class="app" hidden>
-  <header class="mbar"><img src="img/logo.png" alt="Armain"><button class="btn ghost sm" data-out>Salir</button></header>
+  <header class="mbar"><img src="/img/logo.png" alt="Armain"><button class="btn ghost sm" data-out>Salir</button></header>
   <aside class="side">
-    <div class="sb-logo"><img src="img/logo.png" alt="Armain Perfumería"></div>
+    <div class="sb-logo"><img src="/img/logo.png" alt="Armain Perfumería"></div>
     <nav class="nav">
       <button class="on" data-v="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Resumen</span></button>
       <button data-v="products"><svg viewBox="0 0 24 24"><path d="M9 3h6v3H9zM8 6h8l2 4v10a1 1 0 01-1 1H7a1 1 0 01-1-1V10z"/></svg><span>Productos</span></button>
+      <button data-v="cats"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></svg><span>Categorías</span></button>
       <button data-v="slides"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/></svg><span>Slides</span></button>
+      <button data-v="blog"><svg viewBox="0 0 24 24"><path d="M5 20l1-4L17 5l3 3L9 19zM15 7l3 3"/></svg><span>Blog</span></button>
       <button data-v="config"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2 1a11 11 0 005 5l1-2 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><span>WhatsApp</span></button>
     </nav>
-    <div class="sb-foot"><small id="who"></small><a href="index.html" target="_blank">Ver tienda ↗</a><button class="btn ghost sm" data-out>Cerrar sesión</button></div>
+    <div class="sb-foot"><small id="who"></small><a href="/" target="_blank">Ver tienda ↗</a><button class="btn ghost sm" data-out>Cerrar sesión</button></div>
   </aside>
 
   <section class="content">
@@ -44,10 +46,12 @@
     <div id="v-home" class="view on">
       <div class="stats">
         <div class="stat"><b id="sP">–</b><span>Productos publicados</span></div>
-        <div class="stat"><b id="sS">–</b><span>Slides visibles</span></div>
+        <div class="stat"><b id="sC">–</b><span>Categorías</span></div>
+        <div class="stat"><b id="sB">–</b><span>Artículos del blog</span></div>
         <div class="stat"><b id="sW">–</b><span>WhatsApp de pedidos</span></div>
       </div>
       <div class="panel"><h2>Para dejar la tienda lista</h2><ul class="todo" id="todo"></ul></div>
+      <p class="hint tip">Los cambios se ven en la tienda en en unos 30 segundos. Para que Google conozca tu sitio, enviá <b>/sitemap.xml</b> en Google Search Console.</p>
     </div>
 
     <div id="v-products" class="view">
@@ -55,9 +59,19 @@
       <div class="rows" id="plist"></div>
     </div>
 
+    <div id="v-cats" class="view">
+      <div class="bar"><p class="hint">Un mismo perfume puede estar en varias categorías. Cada categoría tiene su propia página para Google.</p><button class="btn" id="newC">+ Nueva categoría</button></div>
+      <div class="rows" id="clist"></div>
+    </div>
+
     <div id="v-slides" class="view">
       <div class="bar"><p class="hint">Se muestran en el inicio de la tienda, en el orden en que fueron creados.</p><button class="btn" id="newS">+ Nuevo slide</button></div>
       <div class="tiles" id="slist"></div>
+    </div>
+
+    <div id="v-blog" class="view">
+      <div class="bar"><p class="hint">Publicá artículos para posicionar tus perfumes en Google.</p><button class="btn" id="newB">+ Nuevo artículo</button></div>
+      <div class="rows" id="blist"></div>
     </div>
 
     <div id="v-config" class="view">
@@ -71,20 +85,45 @@
   </section>
 </div>
 
-<!-- Modal producto -->
+<!-- Producto -->
 <div class="mod" id="pm" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pt">
   <div class="sh-h"><h2 id="pt">Nuevo producto</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
   <form id="pf" class="sh-b">
     <label>Nombre del perfume<input id="pn" required></label>
     <div class="two"><label>Marca<input id="pb"></label><label>Precio (ARS)<input id="pp" type="number" min="0" step="any" required></label></div>
-    <label>Descripción<textarea id="pd" rows="3" placeholder="Notas, tamaño, ocasión…"></textarea></label>
+    <label>Descripción<textarea id="pd" rows="3" placeholder="Notas, tamaño, ocasión… (Google lee este texto: describí bien el perfume)"></textarea></label>
+    <div><span class="lbl">Categorías <em>(podés elegir varias)</em></span><div class="checks" id="pcats"></div></div>
+    <label class="sw"><input type="checkbox" id="psold"><i></i>Marcar como vendido</label>
     <div class="dz" id="pz"><input type="file" id="pfile" accept="image/png,image/jpeg,image/webp,video/*"><div class="dz-t"><b>Elegí o arrastrá un archivo</b><span>PNG, JPG o video</span></div><div class="pv"></div></div>
+    <details class="lpbox"><summary>Landing page de este perfume (opcional)</summary>
+      <div class="lpin">
+        <label class="sw"><input type="checkbox" id="l_on"><i></i>Activar landing page</label>
+        <button type="button" class="btn sm ghost" id="l_gen">✨ Autocompletar con los datos del producto</button>
+        <label>Título principal<input id="l_title"></label>
+        <label>Subtítulo<input id="l_sub"></label>
+        <label>Beneficios (uno por línea)<textarea id="l_ben" rows="4"></textarea></label>
+        <div class="three"><label>Notas de salida<input id="l_top" placeholder="Bergamota, limón"></label><label>Notas de corazón<input id="l_heart" placeholder="Jazmín, rosa"></label><label>Notas de fondo<input id="l_base" placeholder="Ámbar, vainilla"></label></div>
+        <label>Historia del perfume<textarea id="l_story" rows="4"></textarea></label>
+        <label>Texto del botón<input id="l_cta" placeholder="Quiero mi perfume"></label>
+        <label>Preguntas frecuentes (una por línea: Pregunta | Respuesta)<textarea id="l_faq" rows="4"></textarea></label>
+      </div>
+    </details>
     <div class="bar-p" hidden><i></i></div>
     <div class="sh-f"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Guardar producto</button></div>
   </form>
 </div></div>
 
-<!-- Modal slide -->
+<!-- Categoría -->
+<div class="mod" id="cam" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="sh-h"><h2 id="cat">Nueva categoría</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
+  <form id="caf" class="sh-b">
+    <label>Nombre<input id="cn" required placeholder="Ej.: Perfumes árabes"></label>
+    <label>Texto para Google (opcional)<textarea id="cd" rows="4" placeholder="Describí la categoría en 2 o 3 frases. Aparece en su página."></textarea></label>
+    <div class="sh-f"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Guardar categoría</button></div>
+  </form>
+</div></div>
+
+<!-- Slide -->
 <div class="mod" id="sm" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st2">
   <div class="sh-h"><h2 id="st2">Nuevo slide</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
   <form id="sf" class="sh-b">
@@ -96,6 +135,22 @@
   </form>
 </div></div>
 
+<!-- Artículo -->
+<div class="mod" id="bm" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bt">
+  <div class="sh-h"><h2 id="bt">Nuevo artículo</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
+  <form id="bf" class="sh-b">
+    <label>Título (incluí la palabra clave principal)<input id="bti" required maxlength="110"></label>
+    <label>Resumen para Google <em id="bcount">0/155</em><textarea id="bex" rows="2" maxlength="200" placeholder="Una o dos frases que inviten a hacer clic"></textarea></label>
+    <label>Contenido<textarea id="bco" rows="12" required placeholder="## Subtítulo&#10;Texto del artículo…&#10;- punto de lista&#10;**negrita** · [enlace a un perfume](/perfume/nombre-del-perfume)"></textarea></label>
+    <p class="hint">Formato: <b>## Título</b>, <b>### Subtítulo</b>, <b>- lista</b>, <b>**negrita**</b>, <b>[texto](/ruta)</b>. Enlazá a tus perfumes para ayudar al posicionamiento.</p>
+    <div class="dz" id="bz"><input type="file" id="bfile" accept="image/png,image/jpeg,image/webp"><div class="dz-t"><b>Imagen de portada</b><span>PNG o JPG (opcional)</span></div><div class="pv"></div></div>
+    <div><span class="lbl">Perfumes relacionados</span><div class="checks" id="bprods"></div></div>
+    <label class="sw"><input type="checkbox" id="bpub" checked><i></i>Publicado</label>
+    <div class="bar-p" hidden><i></i></div>
+    <div class="sh-f"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Guardar artículo</button></div>
+  </form>
+</div></div>
+
 <!-- Confirmación -->
 <div class="mod" id="cm" hidden><div class="sheet sm" role="alertdialog" aria-modal="true">
   <div class="sh-b"><h2 id="cmT"></h2><p id="cmP" class="hint"></p></div>
@@ -103,5 +158,5 @@
 </div></div>
 
 <div id="toast" role="status"></div>
-<script type="module" src="js/admin.js"></script>
+<script type="module" src="/js/admin.js"></script>
 </body></html>
