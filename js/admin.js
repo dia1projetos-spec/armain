@@ -4,7 +4,7 @@ let P=[],C=[],S=[],B=[],WA="",editP=null,editC=null,editB=null;
 
 const toast=(m,bad)=>{const t=$("#toast");t.textContent=m;t.className="on"+(bad?" bad":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="",3800)};
 const errMsg=e=>e.code==="permission-denied"||/permission/i.test(e.message)?"Sin permiso: tu email debe coincidir con el de las reglas de Firestore.":e.message||"Ocurrió un error";
-const thumb=m=>!m?"":m.type==="video"?`<video src="${opt(m)}" muted playsinline preload="metadata"></video>`:`<img src="${opt(m,320)}" alt="" loading="lazy">`;
+const thumb=m=>!m?"":m.type==="video"?`<video src="${opt(m)}" muted playsinline preload="metadata"></video>`:`<img src="${opt(m,320)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${m.url}'">`;
 const read=async c=>(await F.getDocs(F.query(F.collection(db,c),F.orderBy("created","desc")))).docs.map(d=>({id:d.id,...d.data()}));
 const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70)||"item";
 const uniq=(s,list,id)=>{let x=s,i=2;while(list.some(o=>o.slug===x&&o.id!==id))x=s+"-"+i++;return x};

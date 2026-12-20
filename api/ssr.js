@@ -13,6 +13,7 @@ const long=t=>new Date(t||Date.now()).toLocaleDateString("es-AR",{day:"numeric",
 const cl=(m,t)=>m?.url?m.url.replace("/upload/",`/upload/${t}/`):"";
 const img=(m,w)=>!m?"":m.type==="video"?cl(m,`so_0,f_jpg,q_auto,w_${w}`).replace(/\.[a-z0-9]+$/i,".jpg"):cl(m,`f_auto,q_auto,w_${w}`);
 const vid=m=>cl(m,"q_auto");
+const fb=m=>m?.url&&m.type!=="video"?` onerror="this.onerror=null;this.src='${h(m.url)}'"`:"";
 const ld=o=>`<script type="application/ld+json">${JSON.stringify(o).replace(/</g,"\\u003c")}</script>`;
 function md(t){const inl=s=>h(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g,'<a href="$2">$1</a>');
   const o=[];let ul=false;for(const l of String(t||"").split(/\r?\n/)){const s=l.trim();
@@ -24,7 +25,7 @@ const faqs=t=>lines(t).map(l=>l.split("|").map(s=>s.trim())).filter(a=>a[0]&&a[1
 const faqLd=f=>f.length?{"@context":"https://schema.org","@type":"FAQPage",mainEntity:f.map(x=>({"@type":"Question",name:x.q,acceptedAnswer:{"@type":"Answer",text:x.a}}))}:null;
 const faqHtml=f=>f.length?`<section class="faq rv"><h2>Preguntas frecuentes</h2>${f.map(x=>`<details><summary>${h(x.q)}</summary><p>${h(x.a)}</p></details>`).join("")}</section>`:"";
 
-const media=(m,alt,w,x="")=>!m?"":m.type==="video"?`<video src="${vid(m)}" poster="${img(m,w)}" muted loop playsinline preload="none" aria-label="${h(alt)}" ${x}></video>`:`<img src="${img(m,w)}" alt="${h(alt)}" loading="lazy" decoding="async" ${x}>`;
+const media=(m,alt,w,x="")=>!m?"":m.type==="video"?`<video src="${vid(m)}" poster="${img(m,w)}" muted loop playsinline preload="none" aria-label="${h(alt)}" ${x}></video>`:`<img src="${img(m,w)}" alt="${h(alt)}" loading="lazy" decoding="async"${fb(m)} ${x}>`;
 const addBtn=(p,c,t)=>`<button class="btn ${c}" data-add data-id="${h(p.id)}" data-name="${h(p.name)}" data-price="${+p.price||0}" data-img="${h(img(p.media,160))}">${t}</button>`;
 const url=p=>`/perfume/${p.slug||p.id}`;
 const card=p=>`<article class="card${p.sold?" sold":""}" data-name="${h((p.name+" "+(p.brand||"")).toLowerCase())}" data-cats="${h((p.cats||[]).join(" "))}"><a class="ph" href="${url(p)}" aria-label="${h(p.name)}">${media(p.media,p.name,600)}${p.sold?'<span class="ribbon">Vendido</span>':""}</a><div class="in">${p.brand?`<small>${h(p.brand)}</small>`:""}<h3><a href="${url(p)}">${h(p.name)}</a></h3>${p.desc?`<p>${h(p.desc)}</p>`:""}<div class="pr"><b>${money(p.price)}</b>${p.sold?'<span class="btn sm off">Vendido</span>':addBtn(p,"sm","Agregar")}</div></div></article>`;
@@ -64,7 +65,7 @@ const crumbLd=(o,a)=>({"@context":"https://schema.org","@type":"BreadcrumbList",
 function home(d,o){
   const sl=d.S.filter(s=>s.active!==false).sort((a,b)=>a.created-b.created);
   const S=sl.length?sl:[{title:"El arte de la perfumería",subtitle:"Fragancias que cuentan tu historia"}];
-  const hero=S.map((s,i)=>`<div class="slide${i?"":" on"}">${s.media?(s.media.type==="video"?`<video src="${vid(s.media)}" poster="${img(s.media,1600)}" muted loop playsinline ${i?"":"autoplay"}></video>`:`<img src="${img(s.media,1600)}" alt="${h(s.title)}" ${i?'loading="lazy"':'fetchpriority="high"'}>`):""}<div class="cap">${swash}<h2>${h(s.title)}</h2>${s.subtitle?`<p>${h(s.subtitle)}</p>`:""}<a class="btn" href="#catalogo">Ver colección</a></div></div>`).join("");
+  const hero=S.map((s,i)=>`<div class="slide${i?"":" on"}">${s.media?(s.media.type==="video"?`<video src="${vid(s.media)}" poster="${img(s.media,1600)}" muted loop playsinline ${i?"":"autoplay"}></video>`:`<img src="${img(s.media,1600)}" alt="${h(s.title)}"${fb(s.media)} ${i?'loading="lazy"':'fetchpriority="high"'}>`):""}<div class="cap">${swash}<h2>${h(s.title)}</h2>${s.subtitle?`<p>${h(s.subtitle)}</p>`:""}<a class="btn" href="#catalogo">Ver colección</a></div></div>`).join("");
   const used=d.C.filter(c=>d.P.some(p=>(p.cats||[]).includes(c.id)));
   const body=`<section id="hero" aria-label="Destacados"><h1 class="sr">${NAME}: perfumes y fragancias en Argentina</h1>${hero}</section>
 <main class="wrap"><section id="catalogo"><h2 class="title">Nuestra colección</h2>
@@ -152,7 +153,7 @@ module.exports=async(req,res)=>{
     else if(r==="llms"){t="text/plain; charset=utf-8";out=llms(d,o)}
     else{code=404;out=notFound(d,o)}
     res.statusCode=code;res.setHeader("Content-Type",t);
-    res.setHeader("Cache-Control",code===200?"public, s-maxage=60, stale-while-revalidate=600":"public, s-maxage=30");
+    res.setHeader("Cache-Control",code===200?"public, s-maxage=10, stale-while-revalidate=30":"public, s-maxage=30");
     res.end(out);
   }catch(e){console.error(e);res.statusCode=503;res.setHeader("Retry-After","60");res.setHeader("Content-Type","text/plain; charset=utf-8");res.end("Servicio no disponible momentáneamente. Reintentá en un minuto.")}
 };

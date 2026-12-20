@@ -28,7 +28,7 @@ Settings → Upload → Upload presets → Add: nombre `armain_unsigned`, Signin
 
 ## 3) Publicar
 GitHub → Vercel "Add New Project" → importar el repo → Deploy.
-Los cambios del panel se ven en la tienda en hasta 1 minuto (caché).
+Los cambios del panel se ven en la tienda en en unos 30 segundos (caché).
 
 ## 4) SEO y GEO (hacelo una vez publicado)
 - **Google Search Console**: agregá tu dominio y enviá `https://TU-DOMINIO/sitemap.xml`.
