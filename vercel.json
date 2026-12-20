@@ -1,0 +1,17 @@
+{
+  "rewrites": [
+    {"source":"/","destination":"/api/ssr?r=home"},
+    {"source":"/categoria/:slug","destination":"/api/ssr?r=cat&slug=:slug"},
+    {"source":"/perfume/:slug","destination":"/api/ssr?r=product&slug=:slug"},
+    {"source":"/lp/:slug","destination":"/api/ssr?r=lp&slug=:slug"},
+    {"source":"/blog","destination":"/api/ssr?r=blog"},
+    {"source":"/blog/:slug","destination":"/api/ssr?r=post&slug=:slug"},
+    {"source":"/sitemap.xml","destination":"/api/ssr?r=sitemap"},
+    {"source":"/robots.txt","destination":"/api/ssr?r=robots"},
+    {"source":"/llms.txt","destination":"/api/ssr?r=llms"}
+  ],
+  "headers": [
+    {"source":"/admin.html","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"}]},
+    {"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}
+  ]
+}

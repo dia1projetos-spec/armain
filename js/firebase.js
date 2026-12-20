@@ -1,6 +1,6 @@
 // Firebase + Cloudinary (config pública del cliente: es seguro tenerla en el front)
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,getDocs,getDoc,addDoc,setDoc,updateDoc,deleteDoc,query,orderBy} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,getDocs,getDoc,addDoc,setDoc,updateDoc,deleteDoc,query,orderBy,arrayRemove} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const app=initializeApp({
@@ -12,7 +12,7 @@ const app=initializeApp({
   appId:"1:211891285972:web:80454fbfba6ea5b34e7041"
 });
 export const db=getFirestore(app), auth=getAuth(app);
-export {collection,doc,getDocs,getDoc,addDoc,setDoc,updateDoc,deleteDoc,query,orderBy,signInWithEmailAndPassword,signOut,onAuthStateChanged};
+export {collection,doc,getDocs,getDoc,addDoc,setDoc,updateDoc,deleteDoc,query,orderBy,arrayRemove,signInWithEmailAndPassword,signOut,onAuthStateChanged};
 
 export const CLOUD="ty0dnhzy", PRESET="armain_unsigned"; // preset "Unsigned" creado en Cloudinary
 
