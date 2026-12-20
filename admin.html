@@ -1,52 +1,107 @@
 <!doctype html>
 <html lang="es-AR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Administración · Armain</title><meta name="robots" content="noindex">
-<meta name="theme-color" content="#2b3f58"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="img/icon-192.png">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Panel de administración · Armain</title><meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#172338"><link rel="icon" href="img/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
 </head>
-<body class="adm">
-<section id="login" class="box" hidden>
-  <img src="img/logo.png" alt="Armain">
-  <form id="loginForm"><input id="em" type="email" placeholder="Email" required autocomplete="username"><input id="pw" type="password" placeholder="Contraseña" required autocomplete="current-password"><button class="btn">Ingresar</button></form>
-  <a class="quiet" href="index.html">Volver a la tienda</a>
-</section>
+<body>
+<div id="boot"><span class="spin"></span></div>
 
-<div id="panel" hidden>
-  <header class="ah"><img src="img/logo.png" alt="Armain"><div><a class="quiet" href="index.html" target="_blank">Ver tienda</a><button id="out" class="btn sm ghost-b">Salir</button></div></header>
-  <nav class="tabs"><button class="on" data-t="products">Productos</button><button data-t="slides">Slides del inicio</button><button data-t="config">WhatsApp</button></nav>
-
-  <section id="t-products" class="tab on">
-    <form id="pf" class="fm"><h3 id="pt">Nuevo producto</h3>
-      <input id="pn" placeholder="Nombre del perfume" required><input id="pb" placeholder="Marca">
-      <input id="pp" type="number" min="0" step="any" placeholder="Precio (ARS)" required>
-      <textarea id="pd" rows="3" placeholder="Descripción (notas, tamaño, etc.)"></textarea>
-      <label class="file">Imagen (PNG/JPG) o video<input id="pfile" type="file" accept="image/png,image/jpeg,image/webp,video/*"></label>
-      <div class="pv" id="ppv"></div>
-      <div class="row"><button class="btn" type="submit">Guardar producto</button><button class="btn ghost-b" type="button" id="pcancel" hidden>Cancelar edición</button></div>
+<main id="login" class="lg" hidden>
+  <div class="lg-card">
+    <img src="img/logo.png" alt="Armain Perfumería">
+    <h1>Panel de administración</h1>
+    <p>Ingresá con tu cuenta para gestionar la tienda.</p>
+    <form id="loginForm" novalidate>
+      <label>Email<input id="em" type="email" required autocomplete="username" placeholder="tu@email.com"></label>
+      <label>Contraseña<span class="pw"><input id="pw" type="password" required autocomplete="current-password" placeholder="••••••••"><button type="button" id="eye" aria-label="Mostrar contraseña">Ver</button></span></label>
+      <div id="lerr" class="err" role="alert" hidden></div>
+      <button class="btn" id="lbtn" type="submit">Ingresar</button>
     </form>
-    <div class="list" id="plist"></div>
-  </section>
+    <a class="back" href="index.html">← Volver a la tienda</a>
+  </div>
+</main>
 
-  <section id="t-slides" class="tab">
-    <form id="sf" class="fm"><h3>Nuevo slide</h3>
-      <input id="st" placeholder="Título del slide" required><input id="ss" placeholder="Subtítulo (opcional)">
-      <label class="file">Imagen (PNG/JPG) o video<input id="sfile" type="file" accept="image/png,image/jpeg,image/webp,video/*" required></label>
-      <div class="row"><button class="btn" type="submit">Agregar slide</button></div>
-    </form>
-    <div class="list" id="slist"></div>
-  </section>
+<div id="panel" class="app" hidden>
+  <header class="mbar"><img src="img/logo.png" alt="Armain"><button class="btn ghost sm" data-out>Salir</button></header>
+  <aside class="side">
+    <div class="sb-logo"><img src="img/logo.png" alt="Armain Perfumería"></div>
+    <nav class="nav">
+      <button class="on" data-v="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Resumen</span></button>
+      <button data-v="products"><svg viewBox="0 0 24 24"><path d="M9 3h6v3H9zM8 6h8l2 4v10a1 1 0 01-1 1H7a1 1 0 01-1-1V10z"/></svg><span>Productos</span></button>
+      <button data-v="slides"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/></svg><span>Slides</span></button>
+      <button data-v="config"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2 1a11 11 0 005 5l1-2 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><span>WhatsApp</span></button>
+    </nav>
+    <div class="sb-foot"><small id="who"></small><a href="index.html" target="_blank">Ver tienda ↗</a><button class="btn ghost sm" data-out>Cerrar sesión</button></div>
+  </aside>
 
-  <section id="t-config" class="tab">
-    <form id="cf" class="fm"><h3>WhatsApp de la tienda</h3>
-      <p class="hint">A este número llegan los pedidos. Escribilo con código de país, sin +, espacios ni guiones. Para Argentina: 54 9 + código de área (sin 0) + número (sin 15). Ejemplo: 5493515551234</p>
-      <input id="wn" inputmode="numeric" placeholder="5493515551234" required>
-      <div class="row"><button class="btn" type="submit">Guardar número</button></div>
-    </form>
+  <section class="content">
+    <h1 id="vt" class="vt">Resumen</h1>
+
+    <div id="v-home" class="view on">
+      <div class="stats">
+        <div class="stat"><b id="sP">–</b><span>Productos publicados</span></div>
+        <div class="stat"><b id="sS">–</b><span>Slides visibles</span></div>
+        <div class="stat"><b id="sW">–</b><span>WhatsApp de pedidos</span></div>
+      </div>
+      <div class="panel"><h2>Para dejar la tienda lista</h2><ul class="todo" id="todo"></ul></div>
+    </div>
+
+    <div id="v-products" class="view">
+      <div class="bar"><input id="psearch" type="search" placeholder="Buscar producto…"><button class="btn" id="newP">+ Nuevo producto</button></div>
+      <div class="rows" id="plist"></div>
+    </div>
+
+    <div id="v-slides" class="view">
+      <div class="bar"><p class="hint">Se muestran en el inicio de la tienda, en el orden en que fueron creados.</p><button class="btn" id="newS">+ Nuevo slide</button></div>
+      <div class="tiles" id="slist"></div>
+    </div>
+
+    <div id="v-config" class="view">
+      <form id="cf" class="panel narrow">
+        <h2>WhatsApp de la tienda</h2>
+        <p class="hint">Los pedidos de los clientes llegan a este número. Escribilo con código de país, sin +, espacios ni guiones.<br>Argentina: <b>54 9</b> + código de área (sin 0) + número (sin 15). Ej.: <b>5493515551234</b></p>
+        <label>Número de WhatsApp<input id="wn" inputmode="numeric" placeholder="5493515551234" required></label>
+        <div class="acts"><button class="btn" type="submit">Guardar número</button><a class="btn ghost" id="wtest" target="_blank" rel="noopener" hidden>Probar número ↗</a></div>
+      </form>
+    </div>
   </section>
 </div>
+
+<!-- Modal producto -->
+<div class="mod" id="pm" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pt">
+  <div class="sh-h"><h2 id="pt">Nuevo producto</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
+  <form id="pf" class="sh-b">
+    <label>Nombre del perfume<input id="pn" required></label>
+    <div class="two"><label>Marca<input id="pb"></label><label>Precio (ARS)<input id="pp" type="number" min="0" step="any" required></label></div>
+    <label>Descripción<textarea id="pd" rows="3" placeholder="Notas, tamaño, ocasión…"></textarea></label>
+    <div class="dz" id="pz"><input type="file" id="pfile" accept="image/png,image/jpeg,image/webp,video/*"><div class="dz-t"><b>Elegí o arrastrá un archivo</b><span>PNG, JPG o video</span></div><div class="pv"></div></div>
+    <div class="bar-p" hidden><i></i></div>
+    <div class="sh-f"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Guardar producto</button></div>
+  </form>
+</div></div>
+
+<!-- Modal slide -->
+<div class="mod" id="sm" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st2">
+  <div class="sh-h"><h2 id="st2">Nuevo slide</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
+  <form id="sf" class="sh-b">
+    <label>Título<input id="st" required></label>
+    <label>Subtítulo (opcional)<input id="ss"></label>
+    <div class="dz" id="sz"><input type="file" id="sfile" accept="image/png,image/jpeg,image/webp,video/*"><div class="dz-t"><b>Elegí o arrastrá un archivo</b><span>Recomendado: horizontal, 1600 px o más</span></div><div class="pv"></div></div>
+    <div class="bar-p" hidden><i></i></div>
+    <div class="sh-f"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Agregar slide</button></div>
+  </form>
+</div></div>
+
+<!-- Confirmación -->
+<div class="mod" id="cm" hidden><div class="sheet sm" role="alertdialog" aria-modal="true">
+  <div class="sh-b"><h2 id="cmT"></h2><p id="cmP" class="hint"></p></div>
+  <div class="sh-f"><button class="btn ghost" id="cmNo">Cancelar</button><button class="btn danger" id="cmYes">Eliminar</button></div>
+</div></div>
+
 <div id="toast" role="status"></div>
 <script type="module" src="js/admin.js"></script>
 </body></html>
