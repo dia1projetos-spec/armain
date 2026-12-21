@@ -139,3 +139,8 @@ $("#bf").onsubmit=async e=>{e.preventDefault();const t=$("#bti").value.trim(),b=
 $("#cf").onsubmit=async e=>{e.preventDefault();const n=$("#wn").value.replace(/\D/g,"");
   if(n.length<10)return toast("El número es muy corto: incluí el código de país.",1);
   try{await F.setDoc(F.doc(db,"settings","main"),{whatsapp:n},{merge:true});toast("Número guardado");await refresh()}catch(x){toast(errMsg(x),1)}};
+
+/* si hay una versión nueva del sitio, el panel se recarga solo (si no hay un formulario abierto) */
+const ver=async()=>{try{return (await (await fetch("/version.json",{cache:"no-store"})).json()).v}catch{}};
+let V0=null;ver().then(v=>V0=v);
+document.addEventListener("visibilitychange",async()=>{if(document.hidden)return;const v=await ver();if(V0&&v&&v!==V0&&$$(".mod").every(m=>m.hidden))location.reload()});

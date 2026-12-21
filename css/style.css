@@ -133,17 +133,23 @@ footer img{height:70px;margin:0 auto 10px;opacity:.9}
 @media(max-width:380px){#grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.card{opacity:1;transform:none}.swash{stroke-dashoffset:0}}
 
-/* slides: en celular la imagen se ve ENTERA (sobre un fondo desenfocado de la misma foto) */
+/* slides: en celular la imagen va arriba, ENTERA, justo debajo del encabezado; el texto queda debajo */
 .slide{isolation:isolate}
-.slide::after{content:"";position:absolute;inset:-30px;z-index:0;background:var(--bg) center/cover;filter:blur(26px) brightness(.55);opacity:0}
+.slide::after{content:"";position:absolute;inset:-30px;z-index:0;background:var(--bg) center/cover;filter:blur(28px) brightness(.5);opacity:0}
 .slide>img,.slide>video{z-index:1}
 .slide::before{z-index:2}
 .cap{z-index:3}
 @media(max-width:860px){
-  #hero{height:min(86svh,720px);min-height:440px}
+  #hero{display:grid;height:auto;min-height:0}
+  .slide{position:relative;inset:auto;grid-area:1/1;flex-direction:column;align-items:stretch;justify-content:flex-start;padding-top:calc(74px + env(safe-area-inset-top))}
   .slide::after{opacity:1}
-  .slide>img,.slide>video{object-fit:contain;object-position:center 40%}
+  .slide::before{display:none}
+  .slide>img,.slide>video{position:static;display:block;width:100%;height:auto;max-height:62svh;object-fit:contain}
   .slide.on>img{animation:none}
-  .slide::before{background:linear-gradient(180deg,rgba(23,35,56,.5),transparent 22%,transparent 50%,rgba(23,35,56,.92))}
-  .cap{padding-bottom:64px}
+  .cap{padding:26px 22px 64px;max-width:none}
+  .cap h1,.cap h2{font-size:clamp(1.9rem,8.4vw,2.7rem);margin:.5rem 0 .4rem}
+  .cap p{margin-bottom:1.3rem}
+  .swash{width:min(170px,46%)}
+  #top:not(.solid){background:linear-gradient(180deg,rgba(23,35,56,.8),rgba(23,35,56,0))}
+  .dots{left:22px;right:auto;bottom:26px}
 }

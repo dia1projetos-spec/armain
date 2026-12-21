@@ -1,6 +1,6 @@
 // Renderiza en el servidor (Vercel) todas las páginas públicas leyendo Firestore por REST.
 // Así Google y las IAs reciben HTML completo, sin depender de JavaScript.
-const PID="armain-130f2",KEY="AIzaSyBnkKP1Phnibv4Hm1EvSz1Iza5ZZ7lReR4",NAME="Armain Perfumería";
+const PID="armain-130f2",KEY="AIzaSyBnkKP1Phnibv4Hm1EvSz1Iza5ZZ7lReR4",NAME="Armain Perfumería";let VER="0";try{VER=require("../version.json").v}catch{}
 const DB=`https://firestore.googleapis.com/v1/projects/${PID}/databases/(default)/documents`;
 const dec=v=>{const k=Object.keys(v)[0],x=v[k];return k==="arrayValue"?(x.values||[]).map(dec):k==="mapValue"?obj(x.fields):k==="nullValue"?null:["integerValue","doubleValue"].includes(k)?+x:x};
 const obj=f=>Object.fromEntries(Object.entries(f||{}).map(([k,v])=>[k,dec(v)]));
@@ -38,14 +38,14 @@ function shell(o,body){
 <title>${h(o.title)}</title><meta name="description" content="${h(o.desc)}">
 <meta name="robots" content="${o.noindex?"noindex,nofollow":"index,follow,max-image-preview:large,max-snippet:-1"}">
 <link rel="canonical" href="${c}"><link rel="alternate" hreflang="es-AR" href="${c}"><link rel="alternate" hreflang="x-default" href="${c}">
-<meta name="geo.region" content="AR"><meta name="theme-color" content="#2b3f58">
+<meta name="app-version" content="${VER}"><meta name="geo.region" content="AR"><meta name="theme-color" content="#2b3f58">
 <meta property="og:type" content="${o.type||"website"}"><meta property="og:site_name" content="${NAME}"><meta property="og:locale" content="es_AR"><meta property="og:title" content="${h(o.title)}"><meta property="og:description" content="${h(o.desc)}"><meta property="og:url" content="${c}"><meta property="og:image" content="${og}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${h(o.title)}"><meta name="twitter:description" content="${h(o.desc)}"><meta name="twitter:image" content="${og}">
 <script>document.documentElement.className="js"</script><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/icon-192.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/style.css?v=${VER}"><link rel="stylesheet" href="/css/pages.css?v=${VER}">
 ${(o.ld||[]).filter(Boolean).map(ld).join("")}</head>
 <body class="${o.cls||""}"><div id="splash"><img src="/img/logo.png" alt=""></div>
 <header id="top"${o.home?"":' class="solid"'}><a class="brand" href="/"><img src="/img/logo.png" alt="${NAME}" width="146" height="78"></a>
@@ -56,7 +56,7 @@ ${body}
 <footer><img src="/img/logo.png" alt="${NAME}" width="140" height="75"><nav aria-label="Pie">${o.cats.map(c=>`<a href="/categoria/${c.slug||c.id}">${h(c.name)}</a>`).join("")}<a href="/blog">Blog</a></nav><p>© ${new Date().getFullYear()} ${NAME} · <a href="/admin.html" class="quiet" rel="nofollow">Acceso</a></p></footer>
 <div id="veil"></div><aside id="drawer" aria-label="Carrito"><div class="dh"><h3>Tu carrito</h3><button id="closeCart" class="ico" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="items"></div>
 <div class="df"><div class="total"><span>Total</span><b id="total">$ 0</b></div><form id="co" autocomplete="on"><input name="nombre" placeholder="Nombre y apellido" required autocomplete="name"><input name="direccion" placeholder="Dirección de entrega (calle, número, ciudad)" required autocomplete="street-address"><input name="whatsapp" type="tel" placeholder="Tu WhatsApp (con código de área)" required autocomplete="tel"><button class="btn" type="submit">Finalizar pedido por WhatsApp</button></form></div></aside>
-<div id="toast" role="status"></div><script type="module" src="/js/store.js"></script></body></html>`}
+<div id="toast" role="status"></div><script type="module" src="/js/store.js?v=${VER}"></script></body></html>`}
 
 const crumbs=a=>`<nav class="crumbs" aria-label="Migas de pan">${a.map(([t,u],i)=>u?`<a href="${u}">${h(t)}</a>`:`<span aria-current="page">${h(t)}</span>`).join(" › ")}</nav>`;
 const crumbLd=(o,a)=>({"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:a.map(([t,u],i)=>({"@type":"ListItem",position:i+1,name:t,...(u?{item:o.origin+u}:{})}))});
@@ -154,7 +154,7 @@ module.exports=async(req,res)=>{
     else if(r==="llms"){t="text/plain; charset=utf-8";out=llms(d,o)}
     else{code=404;out=notFound(d,o)}
     res.statusCode=code;res.setHeader("Content-Type",t);
-    res.setHeader("Cache-Control",r==="debug"?"no-store":code===200?"public, s-maxage=10, stale-while-revalidate=30":"public, s-maxage=30");
+    res.setHeader("Cache-Control",r==="debug"?"no-store":code===200?"public, max-age=0, s-maxage=5, must-revalidate":"public, max-age=0, s-maxage=30, must-revalidate");
     res.end(out);
   }catch(e){console.error(e);res.statusCode=503;if(req.query.r==="debug")return res.end(JSON.stringify({error:String(e.message)}));res.setHeader("Retry-After","60");res.setHeader("Content-Type","text/plain; charset=utf-8");res.end("Servicio no disponible momentáneamente. Reintentá en un minuto.")}
 };

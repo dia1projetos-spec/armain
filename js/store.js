@@ -55,4 +55,16 @@ if(q){
 /* PWA */
 let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
 $("#install").onclick=async()=>{if(dp){dp.prompt();dp=null}else toast("En iPhone: tocá Compartir y luego «Agregar a inicio». En Android o PC: menú del navegador → «Instalar app».")};
-if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).catch(()=>{}));
+
+/* Versión nueva del sitio: si hay una entrega nueva, la página se recarga sola (una sola vez).
+   Solo compara versiones; si no hay cambios, no recarga nada. */
+const CUR=document.querySelector('meta[name="app-version"]')?.content;
+async function checkVersion(){
+  if(!CUR||$("#drawer.open"))return;
+  try{const v=(await (await fetch("/version.json",{cache:"no-store"})).json()).v;
+    if(v&&v!==CUR&&sessionStorage.getItem("armain_v")!==v){sessionStorage.setItem("armain_v",v);location.reload()}}catch{}
+}
+checkVersion();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
+addEventListener("pageshow",e=>{if(e.persisted)checkVersion()});

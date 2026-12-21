@@ -39,3 +39,8 @@ Los cambios del panel se ven en la tienda en en unos 30 segundos (caché).
   datos estructurados (Product, Organization, BreadcrumbList, FAQPage, BlogPosting), URLs limpias, títulos y descripciones por página.
 - Buenas prácticas al cargar contenido: descripciones únicas y completas por perfume, categorías con texto,
   un artículo de blog por semana enlazando a tus perfumes, y preguntas frecuentes en las landings.
+
+## Regla del proyecto: actualización automática por versión
+Cada vez que se entrega una versión nueva, se cambia el número en `version.json`.
+Las páginas comparan su versión con la publicada y, solo si cambió, se recargan solas (una vez).
+No hay recargas periódicas. Mantener este comportamiento y subir `version.json` en cada entrega.
