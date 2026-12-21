@@ -65,9 +65,9 @@ const crumbLd=(o,a)=>({"@context":"https://schema.org","@type":"BreadcrumbList",
 function home(d,o){
   const sl=d.S.filter(s=>s.active!==false).sort((a,b)=>a.created-b.created);
   const S=sl.length?sl:[{title:"El arte de la perfumería",subtitle:"Fragancias que cuentan tu historia"}];
-  const hero=S.map((s,i)=>`<div class="slide${i?"":" on"}">${s.media?(s.media.type==="video"?`<video src="${vid(s.media)}" poster="${img(s.media,1600)}" muted loop playsinline ${i?"":"autoplay"}></video>`:`<img src="${img(s.media,1600)}" alt="${h(s.title)}"${fb(s.media)} ${i?'loading="lazy"':'fetchpriority="high"'}>`):""}<div class="cap">${swash}<h2>${h(s.title)}</h2>${s.subtitle?`<p>${h(s.subtitle)}</p>`:""}<a class="btn" href="#catalogo">Ver colección</a></div></div>`).join("");
+  const hero=S.map((s,i)=>`<div class="slide${i?"":" on"}">${s.media?(s.media.type==="video"?`<video src="${vid(s.media)}" poster="${img(s.media,1600)}" muted loop playsinline ${i?"":"autoplay"}></video>`:`<img src="${img(s.media,1600)}" alt="${h(s.title)}">`):""}<div class="cap">${swash}<h2>${h(s.title)}</h2>${s.subtitle?`<p>${h(s.subtitle)}</p>`:""}<a class="btn" href="#catalogo">Ver colección</a></div></div>`).join("");
   const used=d.C.filter(c=>d.P.some(p=>(p.cats||[]).includes(c.id)));
-  const body=`<section id="hero" aria-label="Destacados"${sl.length?"":" data-fallback"}><h1 class="sr">${NAME}: perfumes y fragancias en Argentina</h1>${hero}</section>
+  const body=`<h1 class="sr">${NAME}: perfumes y fragancias en Argentina</h1><section id="hero" aria-label="Destacados"${sl.length?"":" data-fallback"}>${hero}</section>
 <main class="wrap"><section id="catalogo"><h2 class="title">Nuestra colección</h2>
 ${used.length?`<div class="chips" role="group" aria-label="Categorías"><button class="chip on" data-cat="">Todos</button>${used.map(c=>`<button class="chip" data-cat="${h(c.id)}">${h(c.name)}</button>`).join("")}</div>`:""}
 <div class="search"><input id="q" type="search" placeholder="Buscar una fragancia o marca" aria-label="Buscar"></div>
