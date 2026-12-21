@@ -132,3 +132,18 @@ footer img{height:70px;margin:0 auto 10px;opacity:.9}
 @media(max-width:700px){#top nav{display:none}.brand img{height:46px}.li{grid-template-columns:56px 1fr}.li .ac{grid-column:1/-1;justify-content:stretch}.li .ac .btn{flex:1}.it{grid-template-columns:56px 1fr}.it .rm{grid-column:2;justify-self:start;padding-left:0}.cap{padding-bottom:90px}.dots{left:20px;right:auto}}
 @media(max-width:380px){#grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.card{opacity:1;transform:none}.swash{stroke-dashoffset:0}}
+
+/* slides: en celular la imagen se ve ENTERA (sobre un fondo desenfocado de la misma foto) */
+.slide{isolation:isolate}
+.slide::after{content:"";position:absolute;inset:-30px;z-index:0;background:var(--bg) center/cover;filter:blur(26px) brightness(.55);opacity:0}
+.slide>img,.slide>video{z-index:1}
+.slide::before{z-index:2}
+.cap{z-index:3}
+@media(max-width:860px){
+  #hero{height:min(86svh,720px);min-height:440px}
+  .slide::after{opacity:1}
+  .slide>img,.slide>video{object-fit:contain;object-position:center 40%}
+  .slide.on>img{animation:none}
+  .slide::before{background:linear-gradient(180deg,rgba(23,35,56,.5),transparent 22%,transparent 50%,rgba(23,35,56,.92))}
+  .cap{padding-bottom:64px}
+}

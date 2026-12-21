@@ -31,12 +31,12 @@ async function rebuild(){
   try{const F=await import("./firebase.js");
     const L=(await F.getDocs(F.query(F.collection(F.db,"slides"),F.orderBy("created","asc")))).docs.map(d=>d.data()).filter(s=>s.active!==false);
     if(L.length){$$("#hero .slide").forEach(s=>s.remove());
-      hero.insertAdjacentHTML("afterbegin",L.map((s,i)=>`<div class="slide${i?"":" on"}">${s.media?(s.media.type==="video"?`<video src="${F.opt(s.media)}" muted loop playsinline ${i?"":"autoplay"}></video>`:`<img src="${F.opt(s.media,1600)}" alt="" loading="lazy">`):""}<div class="cap"><svg class="swash" viewBox="0 0 300 40" aria-hidden="true"><path d="M4 8c60 36 232 36 292 0"/></svg><h2>${F.esc(s.title)}</h2>${s.subtitle?`<p>${F.esc(s.subtitle)}</p>`:""}<a class="btn" href="#catalogo">Ver colección</a></div></div>`).join(""))}
+      hero.insertAdjacentHTML("afterbegin",L.map((s,i)=>`<div class="slide${i?"":" on"}"${s.media?` style="--bg:url('${F.opt(s.media,600)}')"`:""}>${s.media?(s.media.type==="video"?`<video src="${F.opt(s.media)}" muted loop playsinline ${i?"":"autoplay"}></video>`:`<img src="${F.opt(s.media,1600)}" alt="" loading="lazy">`):""}<div class="cap"><svg class="swash" viewBox="0 0 300 40" aria-hidden="true"><path d="M4 8c60 36 232 36 292 0"/></svg><h2>${F.esc(s.title)}</h2>${s.subtitle?`<p>${F.esc(s.subtitle)}</p>`:""}<a class="btn" href="#catalogo">Ver colección</a></div></div>`).join(""))}
   }catch(e){console.warn(e)}
   initSlider();
 }
 if(hero){
-  if(hero.hasAttribute("data-fallback"))rebuild();
+  if(hero.hasAttribute("data-fallback")||!hero.querySelector(".slide"))rebuild();
   else{initSlider();
     // red de seguridad: si la imagen del primer slide no cargó, se reconstruye
     addEventListener("load",()=>setTimeout(()=>{const im=$("#hero .slide img");if(im&&!(im.complete&&im.naturalWidth>0))rebuild()},2500));}

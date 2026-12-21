@@ -3,6 +3,8 @@
 El sitio funciona en **Vercel** (las páginas para Google se generan en el servidor con `api/ssr.js`).
 Importante: subí TODA la carpeta (incluida `api/` y `vercel.json`).
 
+> **Si ya tenías una versión anterior en GitHub: BORRÁ el archivo `index.html` viejo** (la página de inicio ahora la genera `api/ssr.js`). Si queda, el sitio se ve roto.
+
 ## 1) Firebase (una sola vez)
 1. Authentication → Sign-in method → activar **Email/Contraseña**.
 2. Authentication → Users → **Add user** (tu email de administrador).
