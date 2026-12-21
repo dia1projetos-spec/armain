@@ -1,6 +1,6 @@
 // Renderiza en el servidor (Vercel) todas las páginas públicas leyendo Firestore por REST.
 // Así Google y las IAs reciben HTML completo, sin depender de JavaScript.
-const PID="armain-130f2",KEY="AIzaSyBnkKP1Phnibv4Hm1EvSz1Iza5ZZ7lReR4",NAME="Armain Perfumería";let VER="0";try{VER=require("../version.json").v}catch{}
+const PID="armain-130f2",KEY="AIzaSyBnkKP1Phnibv4Hm1EvSz1Iza5ZZ7lReR4",NAME="Armain Perfumería";const SITE=(process.env.SITE_URL||"https://armainperfumeria.com").replace(/\/$/,"");let VER="0";try{VER=require("../version.json").v}catch{}
 const DB=`https://firestore.googleapis.com/v1/projects/${PID}/databases/(default)/documents`;
 const dec=v=>{const k=Object.keys(v)[0],x=v[k];return k==="arrayValue"?(x.values||[]).map(dec):k==="mapValue"?obj(x.fields):k==="nullValue"?null:["integerValue","doubleValue"].includes(k)?+x:x};
 const obj=f=>Object.fromEntries(Object.entries(f||{}).map(([k,v])=>[k,dec(v)]));
@@ -35,6 +35,7 @@ const swash='<svg class="swash" viewBox="0 0 300 40" aria-hidden="true"><path d=
 function shell(o,body){
   const c=o.origin+o.path,og=o.image||o.origin+"/img/icon-512.png";
   return `<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="google-site-verification" content="q6SzJW_7IKOkQlrDRTAA5droj8VOcTDpRnDJ9mG3C_c" />
 <title>${h(o.title)}</title><meta name="description" content="${h(o.desc)}">
 <meta name="robots" content="${o.noindex?"noindex,nofollow":"index,follow,max-image-preview:large,max-snippet:-1"}">
 <link rel="canonical" href="${c}"><link rel="alternate" hreflang="es-AR" href="${c}"><link rel="alternate" hreflang="x-default" href="${c}">
@@ -85,7 +86,7 @@ function category(d,o,c){
   return shell({...o,path:"/categoria/"+(c.slug||c.id),title:`${c.name} | Perfumes en ${NAME}`,desc:clip(c.desc||`Explorá nuestra selección de perfumes de ${c.name}. Fragancias elegidas por Armain Perfumería, con pedido simple por WhatsApp.`,158),
     ld:[crumbLd(o,bc),{"@context":"https://schema.org","@type":"CollectionPage",name:c.name,url:o.origin+"/categoria/"+(c.slug||c.id),inLanguage:"es-AR",mainEntity:{"@type":"ItemList",itemListElement:L.map((p,i)=>({"@type":"ListItem",position:i+1,url:o.origin+url(p),name:p.name}))}}]},body)}
 
-const prodLd=(o,p)=>({"@context":"https://schema.org","@type":"Product",name:p.name,image:[img(p.media,1200)],description:clip(p.desc||`${p.name}${p.brand?" de "+p.brand:""}, disponible en ${NAME}.`,300),sku:p.id,brand:{"@type":"Brand",name:p.brand||NAME},offers:{"@type":"Offer",url:o.origin+url(p),priceCurrency:"ARS",price:+p.price||0,availability:p.sold?"https://schema.org/SoldOut":"https://schema.org/InStock",itemCondition:"https://schema.org/NewCondition",seller:{"@type":"Organization",name:NAME}}});
+const prodLd=(o,p)=>({"@context":"https://schema.org","@type":"Product","@id":o.origin+url(p)+"#product",url:o.origin+url(p),name:p.name,image:[img(p.media,1200)],description:clip(p.desc||`${p.name}${p.brand?" de "+p.brand:""}, disponible en ${NAME}.`,300),sku:p.id,brand:{"@type":"Brand",name:p.brand||NAME},offers:{"@type":"Offer",url:o.origin+url(p),priceCurrency:"ARS",price:+p.price||0,priceValidUntil:day(Date.now()+365*864e5),availability:p.sold?"https://schema.org/SoldOut":"https://schema.org/InStock",itemCondition:"https://schema.org/NewCondition",seller:{"@type":"Organization",name:NAME}}});
 
 function product(d,o,p){
   const pc=d.C.filter(c=>(p.cats||[]).includes(c.id)),rel=d.P.filter(x=>x.id!==p.id&&(x.cats||[]).some(c=>(p.cats||[]).includes(c))).slice(0,4);
@@ -98,7 +99,7 @@ ${pc.length?`<p class="tags">${pc.map(c=>`<a href="/categoria/${c.slug||c.id}">$
 ${p.lpOn?`<a class="lp-more" href="/lp/${p.slug||p.id}">Ver presentación del perfume →</a>`:""}</div></article>
 ${faqHtml(f)}${posts.length?`<section><h2 class="title">Leé más sobre este perfume</h2><div class="pgrid">${posts.map(pcard).join("")}</div></section>`:""}
 ${rel.length?`<section><h2 class="title">También te puede gustar</h2><div id="grid">${rel.map(card).join("")}</div></section>`:""}</main>`;
-  return shell({...o,type:"product",path:url(p),title:clip(`${p.name}${p.brand?" – "+p.brand:""} | ${NAME}`,66),desc:clip(p.desc||`Comprá ${p.name}${p.brand?" de "+p.brand:""} en ${NAME}. Pedido simple por WhatsApp.`,158),image:img(p.media,1200),ld:[prodLd(o,p),crumbLd(o,bc),faqLd(f)]},body)}
+  return shell({...o,type:"product",path:url(p),title:clip(`${p.name}${p.brand?" – "+p.brand:""} | ${NAME}`,66),desc:clip(`${p.name}${p.brand?" de "+p.brand:""} a ${money(p.price)}${p.sold?" (vendido)":""}. ${p.desc||"Comprá en "+NAME+" con pedido simple por WhatsApp."}`,158),image:img(p.media,1200),ld:[prodLd(o,p),crumbLd(o,bc),faqLd(f)]},body)}
 
 function landing(d,o,p){
   const B=lines(p.lpBenefits),f=faqs(p.lpFaq),notes=[["Notas de salida",p.lpTop],["Notas de corazón",p.lpHeart],["Notas de fondo",p.lpBase]].filter(n=>n[1]);
@@ -128,16 +129,17 @@ ${rel.length?`<section><h2 class="title">Perfumes mencionados</h2><div id="grid"
 const notFound=(d,o)=>shell({...o,path:"/404",noindex:1,title:"Página no encontrada | "+NAME,desc:"La página que buscás no existe."},`<main class="wrap page"><h1 class="title">Página no encontrada</h1><p class="center"><a class="btn" href="/">Volver al inicio</a></p></main>`);
 
 function sitemap(d,o){
+  const im=m=>m&&m.type!=="video"?img(m,1200):"";
   const u=[["/",day(Math.max(0,...d.P.map(p=>p.updated||p.created||0))||Date.now()),"1.0"],["/blog",day(d.B[0]?.created),"0.7"],
     ...d.C.map(c=>["/categoria/"+(c.slug||c.id),day(c.updated||c.created),"0.8"]),
-    ...d.P.flatMap(p=>[[url(p),day(p.updated||p.created),"0.9"],...(p.lpOn?[["/lp/"+(p.slug||p.id),day(p.updated||p.created),"0.8"]]:[])]),
-    ...d.B.map(b=>["/blog/"+(b.slug||b.id),day(b.updated||b.created),"0.7"])];
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u.map(([p,m,pr])=>`<url><loc>${o.origin}${p}</loc><lastmod>${m}</lastmod><priority>${pr}</priority></url>`).join("")}</urlset>`}
+    ...d.P.flatMap(p=>[[url(p),day(p.updated||p.created),"0.9",im(p.media)],...(p.lpOn?[["/lp/"+(p.slug||p.id),day(p.updated||p.created),"0.8",im(p.media)]]:[])]),
+    ...d.B.map(b=>["/blog/"+(b.slug||b.id),day(b.updated||b.created),"0.7",im(b.cover)])];
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${u.map(([p,m,pr,i])=>`<url><loc>${o.origin}${h(p)}</loc><lastmod>${m}</lastmod><priority>${pr}</priority>${i?`<image:image><image:loc>${h(i)}</image:loc></image:image>`:""}</url>`).join("")}</urlset>`}
 const robots=o=>`User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\n\n${["GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","Claude-User","PerplexityBot","Google-Extended","Applebot-Extended"].map(b=>`User-agent: ${b}\nAllow: /\n`).join("\n")}\nSitemap: ${o.origin}/sitemap.xml\n`;
 const llms=(d,o)=>`# ${NAME}\n\n> Perfumería online de Argentina. Fragancias seleccionadas; los pedidos se coordinan por WhatsApp. Sitio en español (es-AR), precios en pesos argentinos (ARS).\n\n## Categorías\n${d.C.map(c=>`- [${c.name}](${o.origin}/categoria/${c.slug||c.id})${c.desc?": "+clip(c.desc,120):""}`).join("\n")}\n\n## Perfumes\n${d.P.map(p=>`- [${p.name}](${o.origin}${url(p)}): ${p.brand?p.brand+". ":""}${money(p.price)}${p.sold?" (vendido)":""}. ${clip(p.desc,140)}`).join("\n")}\n\n## Blog\n${d.B.map(b=>`- [${b.title}](${o.origin}/blog/${b.slug||b.id}): ${clip(b.excerpt||b.content,140)}`).join("\n")}\n`;
 
 module.exports=async(req,res)=>{
-  const {r="home",slug=""}=req.query,o={origin:"https://"+(req.headers["x-forwarded-host"]||req.headers.host)};
+  const {r="home",slug=""}=req.query,o={origin:SITE};
   try{
     const [P,C,S,B]=await Promise.all(["products","categories","slides","posts"].map(list));
     const d={P:P.sort((a,b)=>(b.created||0)-(a.created||0)),C:C.sort((a,b)=>String(a.name).localeCompare(b.name,"es")),S,B:B.filter(b=>b.published!==false).sort((a,b)=>(b.created||0)-(a.created||0))};o.cats=d.C;

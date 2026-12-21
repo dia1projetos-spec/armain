@@ -5,6 +5,8 @@ Importante: subí TODA la carpeta (incluida `api/` y `vercel.json`).
 
 > **Si ya tenías una versión anterior en GitHub: BORRÁ el archivo `index.html` viejo** (la página de inicio ahora la genera `api/ssr.js`). Si queda, el sitio se ve roto.
 
+> El dominio canónico está fijado en `api/ssr.js` (`https://armainperfumeria.com`). Para cambiarlo, definí la variable de entorno `SITE_URL` en Vercel.
+
 ## 1) Firebase (una sola vez)
 1. Authentication → Sign-in method → activar **Email/Contraseña**.
 2. Authentication → Users → **Add user** (tu email de administrador).
