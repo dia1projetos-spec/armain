@@ -1,6 +1,6 @@
 // Renderiza en el servidor (Vercel) todas las páginas públicas leyendo Firestore por REST.
 // Así Google y las IAs reciben HTML completo, sin depender de JavaScript.
-const PID="armain-130f2",KEY="AIzaSyBnkKP1Phnibv4Hm1EvSz1Iza5ZZ7lReR4",NAME="Armain Perfumería";const SITE=(process.env.SITE_URL||"https://armainperfumeria.com").replace(/\/$/,"");let VER="0";try{VER=require("../version.json").v}catch{}
+const PID="armain-130f2",KEY="AIzaSyBnkKP1Phnibv4Hm1EvSz1Iza5ZZ7lReR4",NAME="Armain Perfumería";const SITE=(process.env.SITE_URL||"https://www.armainperfumeria.com").replace(/\/$/,"");let VER="0";try{VER=require("../version.json").v}catch{}
 const DB=`https://firestore.googleapis.com/v1/projects/${PID}/databases/(default)/documents`;
 const dec=v=>{const k=Object.keys(v)[0],x=v[k];return k==="arrayValue"?(x.values||[]).map(dec):k==="mapValue"?obj(x.fields):k==="nullValue"?null:["integerValue","doubleValue"].includes(k)?+x:x};
 const obj=f=>Object.fromEntries(Object.entries(f||{}).map(([k,v])=>[k,dec(v)]));
