@@ -46,3 +46,8 @@ Los cambios del panel se ven en la tienda en en unos 30 segundos (caché).
 Cada vez que se entrega una versión nueva, se cambia el número en `version.json`.
 Las páginas comparan su versión con la publicada y, solo si cambió, se recargan solas (una vez).
 No hay recargas periódicas. Mantener este comportamiento y subir `version.json` en cada entrega.
+
+## Página de inicio (rediseño mobile-first)
+- La home se genera en `api/ssr.js` (`home()`); estilos en `css/home.css`; interacción en `js/store.js`.
+- No toca el panel admin ni el modelo de datos. Los resúmenes de las tarjetas, las etiquetas de marca/categoría y los grupos del panel «Ver todas» se calculan en el front con los datos actuales.
+- Diagnóstico rápido: abrir `/api/ssr?r=debug` muestra, por cada perfume, la etiqueta y el resumen que se verán en la tarjeta, y el grupo asignado a cada categoría.
