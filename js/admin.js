@@ -224,16 +224,16 @@ function drawSold(){
   $("#soldEmpty").hidden=!!(rows.length||unreg.length);
   $("#soldWrap").hidden=!(rows.length||unreg.length);
   $("#soldBody").innerHTML=
-    rows.map(({i,c})=>`<tr><td><b>${esc(i.productName)}</b></td><td>${c.sold}</td>
-      <td><select data-sold-owner="${i.id}" aria-label="Venta de ${esc(i.productName)}">${ownerOpts(i.owner)}</select></td>
-      <td>${money(c.revenue)}</td><td>${money(Math.round(c.profit))}</td><td>${fmtDate(i.sellDate)}</td></tr>`).join("")
-    +unreg.map(p=>`<tr><td><b>${esc(p.name)}</b><span class="warn">Marcado vendido, todavía sin registrar en Socias</span></td><td>1</td>
-      <td><select data-unreg-owner="${p.id}" aria-label="Venta de ${esc(p.name)}">${ownerOpts(p.soldOwner||"")}</select></td>
-      <td>${money(p.price)}</td>
-      <td><input data-unreg-buy="${p.id}" type="number" min="0" step="any" placeholder="Precio de compra" value="${p.soldBuyPrice??""}" aria-label="Precio de compra de ${esc(p.name)}"></td>
-      <td><button class="btn sm" data-unreg="${p.id}">Registrar venta</button></td></tr>`).join("");
+    rows.map(({i,c})=>`<tr><td data-l="Perfume"><div class="sold-prod"><div class="th sm">${thumb(P.find(p=>p.id===i.productId)?.media)}</div><b>${esc(i.productName)}</b></div></td><td data-l="Vendidos">${c.sold}</td>
+      <td data-l="Venta de"><select data-sold-owner="${i.id}" aria-label="Venta de ${esc(i.productName)}">${ownerOpts(i.owner)}</select></td>
+      <td data-l="Facturación">${money(c.revenue)}</td><td data-l="Ganancia">${money(Math.round(c.profit))}</td><td data-l="Fecha">${fmtDate(i.sellDate)}</td></tr>`).join("")
+    +unreg.map(p=>`<tr><td data-l="Perfume"><div class="sold-prod"><div class="th sm">${thumb(p.media)}</div><div><b>${esc(p.name)}</b><span class="warn">Marcado vendido, todavía sin registrar en Socias</span></div></div></td><td data-l="Vendidos">1</td>
+      <td data-l="Venta de"><select data-unreg-owner="${p.id}" aria-label="Venta de ${esc(p.name)}">${ownerOpts(p.soldOwner||"")}</select></td>
+      <td data-l="Facturación">${money(p.price)}</td>
+      <td data-l="Precio de compra"><input data-unreg-buy="${p.id}" type="number" min="0" step="any" placeholder="Precio de compra" value="${p.soldBuyPrice??""}" aria-label="Precio de compra de ${esc(p.name)}"></td>
+      <td data-l="Acción"><button class="btn sm" data-unreg="${p.id}">Registrar venta</button></td></tr>`).join("");
   const units=rows.reduce((a,r)=>a+r.c.sold,0),rev=rows.reduce((a,r)=>a+r.c.revenue,0),prof=rows.reduce((a,r)=>a+r.c.profit,0);
-  $("#soldFoot").innerHTML=rows.length?`<tr><td>Total vendido</td><td>${units}</td><td></td><td>${money(rev)}</td><td>${money(Math.round(prof))}</td><td></td></tr>`:"";
+  $("#soldFoot").innerHTML=rows.length?`<tr><td data-l="Total">Total vendido</td><td data-l="Vendidos">${units}</td><td data-l="Venta de"></td><td data-l="Facturación">${money(rev)}</td><td data-l="Ganancia">${money(Math.round(prof))}</td><td data-l="Fecha"></td></tr>`:"";
 }
 $("#soldBody").onchange=async e=>{
   const sel=e.target.closest("select[data-sold-owner]");if(!sel||!sel.value)return;
@@ -258,7 +258,7 @@ $("#soldBody").onclick=async e=>{
 /* Modal al marcar vendido desde la lista de Productos */
 let soldP=null;
 function openSold(p){
-  soldP=p;$("#soldName").textContent=p.name+" — "+money(p.price);
+  soldP=p;$("#soldName").innerHTML=`<span class="sold-prod"><span class="th sm">${thumb(p.media)}</span><b>${esc(p.name)} — ${money(p.price)}</b></span>`;
   const recs=stockRecs(p.id);
   $("#soldOwner").value=recs.length===1?recs[0].owner:(p.soldOwner||"");
   $("#soldBuy").value=p.soldBuyPrice??"";

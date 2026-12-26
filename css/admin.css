@@ -181,3 +181,9 @@ select option{background:var(--mid);color:var(--ivory)}
   .row .ac{flex-wrap:wrap}
   .row .ac .btn{flex:1 1 42%}
 }
+
+/* foto pequeña junto al nombre en perfumes vendidos */
+.sold-prod{display:flex;align-items:center;gap:12px;text-align:left}
+.th.sm{width:48px;height:48px;flex:none;border-radius:8px}
+.th.sm img,.th.sm video{width:100%;height:100%;object-fit:cover}
+.sold-prod .th{display:block;overflow:hidden;background:var(--navy)}
