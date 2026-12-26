@@ -164,3 +164,20 @@ select option{background:var(--mid);color:var(--ivory)}
 .tbl .warn{color:var(--bad);font-size:.85rem;display:block;margin-top:3px}
 .sold-box{display:grid;gap:12px;border:1px solid var(--line);border-radius:12px;padding:16px;background:rgba(196,164,107,.06)}
 @media(max-width:860px){.tbl{min-width:560px}.tbl th,.tbl td{padding:9px 7px}.tbl select{min-width:160px}}
+
+/* móvil: tabla de vendidos como tarjetas, sin scroll horizontal */
+@media(max-width:860px){
+  .tbl-wrap{overflow-x:visible}
+  .tbl{min-width:0}
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tfoot,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px;background:rgba(255,255,255,.02)}
+  .tbl td{border-bottom:0;padding:7px 0;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:right}
+  .tbl td::before{content:attr(data-l);color:var(--mut);font-size:.8rem;font-weight:500;letter-spacing:.04em;text-transform:uppercase;text-align:left;flex:none}
+  .tbl td[data-l="Perfume"]{text-align:left}
+  .tbl td[data-l="Perfume"]::before{display:none}
+  .tbl select,.tbl input{flex:1;min-width:0;width:auto}
+  .tbl .warn{text-align:left}
+  .row .ac{flex-wrap:wrap}
+  .row .ac .btn{flex:1 1 42%}
+}
