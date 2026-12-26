@@ -150,3 +150,17 @@ select option{background:var(--mid);color:var(--ivory)}
 .soc-line b{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--gold-l);min-width:210px}
 .soc-line span{color:var(--mut);font-size:.9rem}.soc-line strong{color:var(--ivory);font-weight:500}
 @media(max-width:860px){.nav{grid-template-columns:repeat(7,1fr)}.nav button{font-size:.56rem}.bar select{max-width:none;flex:1 1 100%}.soc-line b{min-width:0}}
+
+/* perfumes vendidos (socias) */
+.sold-panel{margin-bottom:18px}
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;min-width:640px}
+.tbl th,.tbl td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{color:var(--mut);font-size:.82rem;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.tbl td{font-size:.94rem}
+.tbl tfoot td{border-bottom:0;border-top:2px solid var(--line);font-weight:500;color:var(--gold-l)}
+.tbl select{min-width:190px;padding:9px 11px}
+.tbl input{width:140px;padding:9px 11px}
+.tbl .warn{color:var(--bad);font-size:.85rem;display:block;margin-top:3px}
+.sold-box{display:grid;gap:12px;border:1px solid var(--line);border-radius:12px;padding:16px;background:rgba(196,164,107,.06)}
+@media(max-width:860px){.tbl{min-width:560px}.tbl th,.tbl td{padding:9px 7px}.tbl select{min-width:160px}}

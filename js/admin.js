@@ -38,8 +38,10 @@ async function save(e,col,id,data,fileInput,required,okMsg,extraBtn){
   try{const f=fileInput?.files[0];
     if(f)data.media=await F.upload(f,p=>{progress(e.target,p);b.textContent=`Subiendo ${p}%`});else if(required&&!id)throw new Error("Elegí una imagen o un video.");
     data.updated=Date.now();
-    id?await F.updateDoc(F.doc(db,col,id),data):await F.addDoc(F.collection(db,col),{...data,created:Date.now()});
-    closeM();toast(okMsg);await refresh();return true}
+    let rid=id;
+    if(id)await F.updateDoc(F.doc(db,col,id),data);
+    else rid=(await F.addDoc(F.collection(db,col),{...data,created:Date.now()})).id;
+    closeM();toast(okMsg);await refresh();return rid}
   catch(x){toast(errMsg(x),1)}finally{b.disabled=false;b.textContent=t;progress(e.target,null)}}
 
 /* ---------- acceso ---------- */
@@ -52,7 +54,7 @@ $("#loginForm").onsubmit=async e=>{e.preventDefault();const b=$("#lbtn"),er=$("#
 $$("[data-out]").forEach(b=>b.onclick=()=>F.signOut(auth));
 
 /* ---------- navegación ---------- */
-const T={home:"Resumen",products:"Productos",cats:"Categorías",slides:"Slides del inicio",blog:"Blog",socias:"Socias · compras y lucro",config:"WhatsApp de pedidos"};
+const T={home:"Resumen",products:"Productos",cats:"Categorías",slides:"Slides del inicio",blog:"Blog",socias:"Socias · compras y ganancia",config:"WhatsApp de pedidos"};
 function go(v){$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));$("#vt").textContent=T[v];scrollTo(0,0)}
 $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 
@@ -74,13 +76,15 @@ $("#todo").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.g
 const LP=[["lpTitle","l_title"],["lpSub","l_sub"],["lpBenefits","l_ben"],["lpTop","l_top"],["lpHeart","l_heart"],["lpBase","l_base"],["lpStory","l_story"],["lpCta","l_cta"],["lpFaq","l_faq"]];
 function drawP(){
   const q=$("#psearch").value.trim().toLowerCase(),L=P.filter(p=>(p.name+" "+(p.brand||"")).toLowerCase().includes(q));
-  $("#plist").innerHTML=L.length?L.map(p=>`<div class="row"><div class="th">${thumb(p.media)}</div><div><b>${esc(p.name)}${p.sold?'<span class="badge sold">Vendido</span>':""}${p.lpOn?'<span class="badge lp">Landing</span>':""}</b><small>${esc(p.brand)||"Sin marca"} · ${(p.cats||[]).map(id=>C.find(c=>c.id===id)?.name).filter(Boolean).map(esc).join(", ")||"Sin categoría"}</small></div><div class="pr">${money(p.price)}</div>
+  $("#plist").innerHTML=L.length?L.map(p=>`<div class="row"><div class="th">${thumb(p.media)}</div><div><b>${esc(p.name)}${p.sold?'<span class="badge sold">Vendido</span>':""}${p.lpOn?'<span class="badge lp">Landing</span>':""}</b><small>${esc(p.brand)||"Sin marca"}${p.sold&&p.soldOwner?" · venta de "+esc(OWN[p.soldOwner]||p.soldOwner):""} · ${(p.cats||[]).map(id=>C.find(c=>c.id===id)?.name).filter(Boolean).map(esc).join(", ")||"Sin categoría"}</small></div><div class="pr">${money(p.price)}</div>
    <div class="ac"><a class="btn sm ghost" href="/${p.lpOn?"lp":"perfume"}/${p.slug||p.id}" target="_blank">Ver</a><button class="btn sm ghost" data-s="${p.id}">${p.sold?"Disponible":"Vendido"}</button><button class="btn sm ghost" data-e="${p.id}">Editar</button><button class="btn sm danger" data-x="${p.id}">Eliminar</button></div></div>`).join(""):`<div class="empty">${P.length?"Ningún producto coincide con la búsqueda.":"Todavía no cargaste productos. Tocá «Nuevo producto» para empezar."}</div>`}
 $("#psearch").oninput=drawP;
 function formP(p){editP=p?.id||null;$("#pf").reset();$("#pz").show(null);progress($("#pf"),null);$("#pt").textContent=p?"Editar producto":"Nuevo producto";$(".lpbox").open=false;
   checks($("#pcats"),C,p?.cats||[],"Primero creá categorías en la pestaña «Categorías».");
+  $("#psoldOwner").value=p?.soldOwner||"";$("#psoldBuy").value=p?.soldBuyPrice??"";$("#psoldBox").hidden=!p?.sold;
   if(p){$("#pn").value=p.name;$("#pb").value=p.brand||"";$("#pp").value=p.price;$("#pd").value=p.desc||"";$("#psold").checked=!!p.sold;$("#pz .pv").innerHTML=thumb(p.media);$("#l_on").checked=!!p.lpOn;LP.forEach(([k,i])=>$("#"+i).value=p[k]||"")}openM("#pm")}
 $("#newP").onclick=()=>formP();
+$("#psold").onchange=e=>{$("#psoldBox").hidden=!e.target.checked};
 $("#l_gen").onclick=()=>{const n=$("#pn").value.trim(),b=$("#pb").value.trim(),d=$("#pd").value.trim();if(!n)return toast("Primero escribí el nombre del perfume.",1);
   $("#l_title").value=`${n}: la fragancia que habla por vos`;$("#l_sub").value=`${b?b+" · ":""}Un perfume pensado para dejar huella desde el primer instante.`;
   $("#l_ben").value="Aroma sofisticado y memorable\nIdeal para regalar o para darte un gusto\nPresentación elegante\nAtención personalizada por WhatsApp";
@@ -91,11 +95,35 @@ $("#l_gen").onclick=()=>{const n=$("#pn").value.trim(),b=$("#pb").value.trim(),d
 $("#plist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.e)formP(P.find(x=>x.id===b.dataset.e));
   if(b.dataset.x)del("products",b.dataset.x,"¿Eliminar este producto?",refresh);
-  if(b.dataset.s){const p=P.find(x=>x.id===b.dataset.s);try{await F.updateDoc(F.doc(db,"products",p.id),{sold:!p.sold,updated:Date.now()});toast(p.sold?"Marcado como disponible":"Marcado como vendido");refresh()}catch(x){toast(errMsg(x),1)}}};
-$("#pf").onsubmit=e=>{e.preventDefault();const p=P.find(x=>x.id===editP),n=$("#pn").value.trim();
-  const d={name:n,brand:$("#pb").value.trim(),price:+$("#pp").value,desc:$("#pd").value.trim(),cats:picked($("#pcats")),sold:$("#psold").checked,lpOn:$("#l_on").checked,slug:p?.slug||uniq(slug(n),P,editP)};
+  if(b.dataset.s){const p=P.find(x=>x.id===b.dataset.s);
+    if(!p.sold)return openSold(p);
+    try{await unregisterSale(p);
+      await F.updateDoc(F.doc(db,"products",p.id),{sold:false,soldOwner:"",soldInventoryId:"",soldCounted:false,soldAt:"",updated:Date.now()});
+      toast("Marcado como disponible");refresh()}catch(x){toast(errMsg(x),1)}}};
+$("#pf").onsubmit=async e=>{e.preventDefault();const p=P.find(x=>x.id===editP),n=$("#pn").value.trim();
+  const sold=$("#psold").checked,owner=$("#psoldOwner").value,buy=$("#psoldBuy").value;
+  const wasSold=!!p?.sold;
+  if(sold&&!owner)return toast("Elegí de quién es la venta: Sofia Macarena, Xime o conjunta.",1);
+  if(sold&&!wasSold&&!(p&&stockRecs(p.id).length)&&buy==="")return toast("Completá el precio de compra para calcular la ganancia en Socias.",1);
+  const d={name:n,brand:$("#pb").value.trim(),price:+$("#pp").value,desc:$("#pd").value.trim(),cats:picked($("#pcats")),sold,lpOn:$("#l_on").checked,slug:p?.slug||uniq(slug(n),P,editP),
+    soldOwner:sold?owner:"",soldBuyPrice:sold&&buy!==""?+buy:(p?.soldBuyPrice??""),
+    soldInventoryId:sold?(p?.soldInventoryId||""):"",soldCounted:sold?!!p?.soldCounted:false,soldAt:sold?(p?.soldAt||today()):""};
   LP.forEach(([k,i])=>d[k]=$("#"+i).value.trim());
-  save(e,"products",editP,d,$("#pfile"),true,"Producto guardado")};
+  const rid=await save(e,"products",editP,d,$("#pfile"),true,"Producto guardado");
+  if(!rid)return;
+  try{
+    if(sold&&!wasSold){
+      const r=await registerSale({id:rid,name:n,price:d.price},owner,buy);
+      await F.updateDoc(F.doc(db,"products",rid),{soldOwner:r.owner,soldInventoryId:r.id,soldCounted:true,soldAt:today(),updated:Date.now()});
+      toast("Venta registrada en Socias: "+(OWN[r.owner]||r.owner));
+    }else if(!sold&&wasSold){
+      await unregisterSale(p);toast("Venta retirada de Socias");
+    }else if(sold&&wasSold&&p.soldInventoryId&&owner!==p.soldOwner){
+      const rec=I.find(i=>i.id===p.soldInventoryId);
+      if(rec&&calc(rec).q===1)await F.updateDoc(F.doc(db,"inventory",rec.id),{owner,updated:Date.now()});
+    }
+    refresh();
+  }catch(x){toast(errMsg(x),1);refresh()}};
 
 /* ---------- categorías ---------- */
 function drawC(){
@@ -136,7 +164,7 @@ $("#bf").onsubmit=async e=>{e.preventDefault();const t=$("#bti").value.trim(),b=
   save(e,"posts",editB,d,null,false,"Artículo guardado")};
 
 
-/* ---------- socias: compras, faturamento y lucro ---------- */
+/* ---------- socias: compras, facturación y ganancia ---------- */
 const OWN={sofia:"Sofia Macarena",xime:"Xime",ambas:"Las dos (50/50)"};
 const share=(o,w)=>o==="ambas"?.5:o===w?1:0;
 const calc=i=>{const q=+i.qty||0,sold=Math.min(+i.soldQty||0,q),buy=+i.buyPrice||0,sell=+i.sellPrice||0,extra=+i.extraCost||0;
@@ -146,27 +174,135 @@ const calc=i=>{const q=+i.qty||0,sold=Math.min(+i.soldQty||0,q),buy=+i.buyPrice|
 function totals(list,w){const t={revenue:0,profit:0,potential:0,invested:0,stock:0,sold:0};
   list.forEach(i=>{const c=calc(i),f=w?share(i.owner,w):1;if(!f)return;
     t.revenue+=c.revenue*f;t.profit+=c.profit*f;t.potential+=c.potential*f;t.invested+=c.invested*f;t.stock+=c.stock*f;t.sold+=c.sold*f});return t}
+const today=()=>new Date().toISOString().slice(0,10);
+const invOf=pid=>I.filter(i=>i.productId===pid);
+const stockRecs=pid=>invOf(pid).filter(i=>calc(i).stock>0);
+const soldQtyOf=pid=>invOf(pid).reduce((a,i)=>a+calc(i).sold,0);
+/* Registra 1 venta en Socias: descuenta del registro con stock de esa socia
+   (o crea el registro si el perfume no estaba cargado en Socias). */
+async function registerSale(p,owner,buyPrice){
+  const recs=stockRecs(p.id);
+  const rec=recs.find(i=>i.owner===owner)||(recs.length===1?recs[0]:null);
+  if(rec){
+    const c=calc(rec),upd={soldQty:c.sold+1,sellDate:today(),updated:Date.now()};
+    if(rec.owner!==owner&&c.q===1)upd.owner=owner;
+    await F.updateDoc(F.doc(db,"inventory",rec.id),upd);
+    return{id:rec.id,owner:upd.owner||rec.owner};
+  }
+  if(recs.length>1)throw new Error("Este perfume tiene varios registros con stock en Socias: registrá la venta con «Vender 1» en el registro correcto.");
+  const ref=await F.addDoc(F.collection(db,"inventory"),{productId:p.id,productName:p.name,owner,qty:1,soldQty:1,
+    buyPrice:+buyPrice||0,sellPrice:+p.price||0,extraCost:0,buyDate:"",sellDate:today(),
+    note:"Venta registrada al marcar el perfume como vendido",created:Date.now(),updated:Date.now()});
+  return{id:ref.id,owner};
+}
+/* Revierte la venta que se había registrado al marcar el perfume como vendido. */
+async function unregisterSale(p){
+  if(!p?.soldInventoryId||!p?.soldCounted)return;
+  const rec=I.find(i=>i.id===p.soldInventoryId);if(!rec)return;
+  const c=calc(rec);
+  if(c.sold>0)await F.updateDoc(F.doc(db,"inventory",rec.id),{soldQty:c.sold-1,updated:Date.now()});
+}
+/* Si en Socias se vendió todo el stock de un perfume, queda marcado vendido
+   en el catálogo (y sigue en la lista de Productos). Si vuelve a haber stock
+   y la venta estaba registrada desde Socias, vuelve a disponible. */
+async function syncProductSold(pid){
+  const p=P.find(x=>x.id===pid);if(!p)return;
+  const recs=invOf(pid);if(!recs.length)return;
+  const stock=recs.reduce((a,i)=>a+calc(i).stock,0);
+  if(stock===0&&soldQtyOf(pid)>0&&!p.sold){
+    const rec=recs.find(i=>calc(i).sold>0);
+    await F.updateDoc(F.doc(db,"products",pid),{sold:true,soldOwner:rec?.owner||"",soldInventoryId:rec?.id||"",soldCounted:true,soldAt:rec?.sellDate||today(),updated:Date.now()});
+  }else if(stock>0&&p.sold&&p.soldCounted){
+    await F.updateDoc(F.doc(db,"products",pid),{sold:false,soldOwner:"",soldInventoryId:"",soldCounted:false,soldAt:"",updated:Date.now()});
+  }
+}
+const ownerOpts=sel=>`<option value="">Elegí…</option>`+["sofia","xime","ambas"].map(o=>`<option value="${o}" ${o===sel?"selected":""}>${o==="ambas"?"Conjunta (las dos)":OWN[o]}</option>`).join("");
+const fmtDate=d=>d?String(d).split("-").reverse().join("/"):"—";
+function drawSold(){
+  const rows=I.filter(i=>calc(i).sold>0).map(i=>({i,c:calc(i)}));
+  const unreg=P.filter(p=>p.sold&&soldQtyOf(p.id)===0);
+  $("#soldEmpty").hidden=!!(rows.length||unreg.length);
+  $("#soldWrap").hidden=!(rows.length||unreg.length);
+  $("#soldBody").innerHTML=
+    rows.map(({i,c})=>`<tr><td><b>${esc(i.productName)}</b></td><td>${c.sold}</td>
+      <td><select data-sold-owner="${i.id}" aria-label="Venta de ${esc(i.productName)}">${ownerOpts(i.owner)}</select></td>
+      <td>${money(c.revenue)}</td><td>${money(Math.round(c.profit))}</td><td>${fmtDate(i.sellDate)}</td></tr>`).join("")
+    +unreg.map(p=>`<tr><td><b>${esc(p.name)}</b><span class="warn">Marcado vendido, todavía sin registrar en Socias</span></td><td>1</td>
+      <td><select data-unreg-owner="${p.id}" aria-label="Venta de ${esc(p.name)}">${ownerOpts(p.soldOwner||"")}</select></td>
+      <td>${money(p.price)}</td>
+      <td><input data-unreg-buy="${p.id}" type="number" min="0" step="any" placeholder="Precio de compra" value="${p.soldBuyPrice??""}" aria-label="Precio de compra de ${esc(p.name)}"></td>
+      <td><button class="btn sm" data-unreg="${p.id}">Registrar venta</button></td></tr>`).join("");
+  const units=rows.reduce((a,r)=>a+r.c.sold,0),rev=rows.reduce((a,r)=>a+r.c.revenue,0),prof=rows.reduce((a,r)=>a+r.c.profit,0);
+  $("#soldFoot").innerHTML=rows.length?`<tr><td>Total vendido</td><td>${units}</td><td></td><td>${money(rev)}</td><td>${money(Math.round(prof))}</td><td></td></tr>`:"";
+}
+$("#soldBody").onchange=async e=>{
+  const sel=e.target.closest("select[data-sold-owner]");if(!sel||!sel.value)return;
+  const rec=I.find(i=>i.id===sel.dataset.soldOwner);if(!rec)return;
+  try{await F.updateDoc(F.doc(db,"inventory",rec.id),{owner:sel.value,updated:Date.now()});
+    const p=P.find(x=>x.id===rec.productId);
+    if(p&&p.soldInventoryId===rec.id)await F.updateDoc(F.doc(db,"products",p.id),{soldOwner:sel.value,updated:Date.now()});
+    toast("Venta atribuida a "+(sel.value==="ambas"?"las dos (conjunta)":OWN[sel.value]));refresh()}
+  catch(x){toast(errMsg(x),1);refresh()}};
+$("#soldBody").onclick=async e=>{
+  const b=e.target.closest("button[data-unreg]");if(!b)return;
+  const p=P.find(x=>x.id===b.dataset.unreg);if(!p)return;
+  const owner=$(`select[data-unreg-owner="${p.id}"]`).value;
+  const buy=$(`input[data-unreg-buy="${p.id}"]`).value;
+  if(!owner)return toast("Elegí de quién es la venta: Sofia Macarena, Xime o conjunta.",1);
+  if(buy==="")return toast("Completá el precio de compra para calcular la ganancia.",1);
+  b.disabled=true;
+  try{const r=await registerSale(p,owner,buy);
+    await F.updateDoc(F.doc(db,"products",p.id),{soldOwner:r.owner,soldInventoryId:r.id,soldCounted:true,soldAt:p.soldAt||today(),updated:Date.now()});
+    toast("Venta registrada en Socias");refresh()}
+  catch(x){toast(errMsg(x),1);b.disabled=false}};
+/* Modal al marcar vendido desde la lista de Productos */
+let soldP=null;
+function openSold(p){
+  soldP=p;$("#soldName").textContent=p.name+" — "+money(p.price);
+  const recs=stockRecs(p.id);
+  $("#soldOwner").value=recs.length===1?recs[0].owner:(p.soldOwner||"");
+  $("#soldBuy").value=p.soldBuyPrice??"";
+  $("#soldBuyWrap").hidden=!!recs.length;
+  $("#soldHint").textContent=recs.length
+    ?"Ya tiene registro en Socias: se descuenta 1 unidad de ese stock. El perfume sigue en la lista de Productos y la venta suma a la facturación y a la ganancia."
+    :"El perfume sigue en la lista de Productos y pasa a la tabla de perfumes vendidos de Socias, sumando a la facturación y a la ganancia.";
+  openM("#soldm");
+}
+$("#soldNo").onclick=closeM;
+$("#soldYes").onclick=async()=>{
+  const p=soldP,owner=$("#soldOwner").value,buy=$("#soldBuy").value;
+  if(!p)return;
+  if(!owner)return toast("Elegí de quién es la venta: Sofia Macarena, Xime o conjunta.",1);
+  if(!stockRecs(p.id).length&&buy==="")return toast("Completá el precio de compra para calcular la ganancia en Socias.",1);
+  const b=$("#soldYes");b.disabled=true;
+  try{const r=await registerSale(p,owner,buy);
+    await F.updateDoc(F.doc(db,"products",p.id),{sold:true,soldOwner:r.owner,soldInventoryId:r.id,soldCounted:true,soldBuyPrice:buy===""?(p.soldBuyPrice??""):+buy,soldAt:today(),updated:Date.now()});
+    closeM();toast("Marcado como vendido · venta de "+(r.owner==="ambas"?"las dos (conjunta)":OWN[r.owner]));refresh()}
+  catch(x){toast(errMsg(x),1)}
+  b.disabled=false};
+
 function drawI(){
   const T=totals(I),SF=totals(I,"sofia"),XI=totals(I,"xime"),JT=totals(I.filter(i=>i.owner==="ambas"));
   const card=(v,l)=>`<div class="stat"><b>${money(Math.round(v))}</b><span>${l}</span></div>`;
-  $("#socStats").innerHTML=card(T.revenue,"Faturamento total (vendido)")+card(T.profit,"Lucro realizado total")
-    +card(T.potential,"Lucro potencial en stock")+card(T.invested,"Invertido en stock sin vender");
-  const line=(n,t)=>`<div class="soc-line"><b>${n}</b><span>Faturamento <strong>${money(Math.round(t.revenue))}</strong></span><span>Lucro realizado <strong>${money(Math.round(t.profit))}</strong></span><span>Lucro potencial <strong>${money(Math.round(t.potential))}</strong></span><span>En stock <strong>${money(Math.round(t.invested))}</strong></span></div>`;
+  $("#socStats").innerHTML=card(T.revenue,"Facturación total (vendido)")+card(T.profit,"Ganancia realizada total")
+    +card(T.potential,"Ganancia potencial en stock")+card(T.invested,"Invertido en stock sin vender");
+  const line=(n,t)=>`<div class="soc-line"><b>${n}</b><span>Facturación <strong>${money(Math.round(t.revenue))}</strong></span><span>Ganancia realizada <strong>${money(Math.round(t.profit))}</strong></span><span>Ganancia potencial <strong>${money(Math.round(t.potential))}</strong></span><span>En stock <strong>${money(Math.round(t.invested))}</strong></span></div>`;
   $("#socSummary").innerHTML=line("Sofia Macarena",SF)+line("Xime",XI)+line("Compras conjuntas (total, antes de dividir)",JT)+line("Total general",T);
+  drawSold();
   const q=$("#isearch").value.trim().toLowerCase(),f=$("#ifilter").value;
   const L=I.filter(i=>(!f||i.owner===f)&&(i.productName||"").toLowerCase().includes(q));
   $("#ilist").innerHTML=L.length?L.map(i=>{const c=calc(i),done=c.stock===0;
     return `<div class="row"><div class="th">${thumb(P.find(p=>p.id===i.productId)?.media)}</div>
     <div><b>${esc(i.productName)}<span class="badge ${done?"sold":"ok"}">${done?"Todo vendido":c.stock+" en stock"}</span></b>
     <small>${OWN[i.owner]||i.owner} · compró ${c.q} a ${money(i.buyPrice)} · revende a ${money(i.sellPrice)}${+i.extraCost?` · costo extra ${money(i.extraCost)}`:""}${i.buyDate?` · compra ${esc(i.buyDate)}`:""}${i.note?` · ${esc(i.note)}`:""}</small>
-    <small>Vendidos ${c.sold}/${c.q} · faturamento ${money(c.revenue)} · lucro ${money(Math.round(c.profit))}${c.stock?` · potencial ${money(Math.round(c.potential))}`:""}</small></div>
+    <small>Vendidos ${c.sold}/${c.q} · facturación ${money(c.revenue)} · ganancia ${money(Math.round(c.profit))}${c.stock?` · potencial ${money(Math.round(c.potential))}`:""}</small></div>
     <div class="pr">${money(Math.round(c.profit))}</div>
     <div class="ac">${c.stock?`<button class="btn sm ghost" data-sell="${i.id}">Vender 1</button>`:""}<button class="btn sm ghost" data-e="${i.id}">Editar</button><button class="btn sm danger" data-x="${i.id}">Eliminar</button></div></div>`}).join("")
     :`<div class="empty">${I.length?"Ningún registro coincide con el filtro.":"Todavía no hay registros. Tocá «Nuevo registro» y elegí un perfume del catálogo."}</div>`;
 }
 $("#isearch").oninput=drawI;$("#ifilter").onchange=drawI;
 const iprev=()=>{const i={qty:+$("#iqty").value,soldQty:+$("#isold").value,buyPrice:+$("#ibuy").value,sellPrice:+$("#isell").value,extraCost:+$("#iextra").value};
-  const c=calc(i);$("#iprev").textContent=`Lucro por unidad: ${money(i.sellPrice-i.buyPrice)} · lucro realizado: ${money(Math.round(c.profit))} · lucro potencial en stock: ${money(Math.round(c.potential))}`};
+  const c=calc(i);$("#iprev").textContent=`Ganancia por unidad: ${money(i.sellPrice-i.buyPrice)} · ganancia realizada: ${money(Math.round(c.profit))} · ganancia potencial en stock: ${money(Math.round(c.potential))}`};
 ["iqty","isold","ibuy","isell","iextra"].forEach(id=>$("#"+id).oninput=iprev);
 function formI(i){editI=i?.id||null;$("#if").reset();$("#it").textContent=i?"Editar registro":"Nuevo registro";
   $("#iprod").innerHTML=P.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} — ${money(p.price)}</option>`).join("")||`<option value="">Primero cargá productos</option>`;
@@ -179,16 +315,19 @@ $("#newI").onclick=()=>formI();
 $("#iprod").onchange=()=>{const p=P.find(x=>x.id===$("#iprod").value);if(p&&!editI)$("#isell").value=p.price;iprev()};
 $("#ilist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.e)formI(I.find(x=>x.id===b.dataset.e));
-  if(b.dataset.x)del("inventory",b.dataset.x,"¿Eliminar este registro?",refresh);
+  if(b.dataset.x){const i=I.find(x=>x.id===b.dataset.x);
+    del("inventory",b.dataset.x,"¿Eliminar este registro?",async()=>{await refresh();if(i){await syncProductSold(i.productId);refresh()}})}
   if(b.dataset.sell){const i=I.find(x=>x.id===b.dataset.sell),c=calc(i);if(!c.stock)return;
-    try{await F.updateDoc(F.doc(db,"inventory",i.id),{soldQty:c.sold+1,sellDate:new Date().toISOString().slice(0,10),updated:Date.now()});
+    try{await F.updateDoc(F.doc(db,"inventory",i.id),{soldQty:c.sold+1,sellDate:today(),updated:Date.now()});
+      await refresh();await syncProductSold(i.productId);
       toast("Venta registrada");refresh()}catch(x){toast(errMsg(x),1)}}};
-$("#if").onsubmit=e=>{e.preventDefault();const p=P.find(x=>x.id===$("#iprod").value);
+$("#if").onsubmit=async e=>{e.preventDefault();const p=P.find(x=>x.id===$("#iprod").value);
   if(!p)return toast("Elegí un perfume del catálogo.",1);
   const qty=Math.max(1,+$("#iqty").value||1),sold=Math.min(qty,Math.max(0,+$("#isold").value||0));
-  save(e,"inventory",editI,{productId:p.id,productName:p.name,owner:$("#iowner").value,qty,soldQty:sold,
+  const rid=await save(e,"inventory",editI,{productId:p.id,productName:p.name,owner:$("#iowner").value,qty,soldQty:sold,
     buyPrice:+$("#ibuy").value,sellPrice:+$("#isell").value,extraCost:+$("#iextra").value||0,
-    buyDate:$("#ibuyd").value,sellDate:$("#iselld").value,note:$("#inote").value.trim()},null,false,"Registro guardado")};
+    buyDate:$("#ibuyd").value,sellDate:$("#iselld").value,note:$("#inote").value.trim()},null,false,"Registro guardado");
+  if(rid){try{await syncProductSold(p.id);refresh()}catch(x){toast(errMsg(x),1)}}};
 
 /* ---------- whatsapp ---------- */
 $("#cf").onsubmit=async e=>{e.preventDefault();const n=$("#wn").value.replace(/\D/g,"");

@@ -52,7 +52,7 @@
         <div class="stat"><b id="sW">–</b><span>WhatsApp de pedidos</span></div>
       </div>
       <div class="panel"><h2>Para dejar la tienda lista</h2><ul class="todo" id="todo"></ul></div>
-      <p class="hint tip">Los cambios se ven en la tienda en en unos 30 segundos. Para que Google conozca tu sitio, enviá <b>/sitemap.xml</b> en Google Search Console.</p>
+      <p class="hint tip">Los cambios se ven en la tienda en unos 30 segundos. Para que Google conozca tu sitio, enviá <b>/sitemap.xml</b> en Google Search Console.</p>
     </div>
 
     <div id="v-products" class="view">
@@ -79,7 +79,11 @@
     <div id="v-socias" class="view">
       <div class="stats" id="socStats"></div>
       <div class="panel" style="margin-bottom:18px"><h2>Resumen por socia</h2><div id="socSummary" class="soc-sum"></div>
-      <p class="hint">En las compras conjuntas, el faturamento y el lucro se dividen 50% para Sofia Macarena y 50% para Xime. El lucro realizado cuenta solo lo vendido; el potencial es lo que ganaría si se vende todo el stock.</p></div>
+      <p class="hint">En las compras conjuntas, la facturación y la ganancia se dividen 50% para Sofia Macarena y 50% para Xime. La ganancia realizada cuenta solo lo vendido; la potencial es lo que se ganaría si se vende todo el stock.</p></div>
+      <div class="panel sold-panel"><h2>Perfumes vendidos</h2>
+      <p class="hint">Cada venta queda atribuida a Sofia Macarena, a Xime o a las dos (venta conjunta). La facturación y la ganancia de esta tabla ya están incluidas en los totales de arriba; en las ventas conjuntas, el resumen por socia divide 50% y 50%. Un perfume marcado como vendido sigue apareciendo en la lista de Productos.</p>
+      <div class="tbl-wrap" id="soldWrap"><table class="tbl"><thead><tr><th>Perfume</th><th>Vendidos</th><th>Venta de</th><th>Facturación</th><th>Ganancia</th><th>Fecha / acción</th></tr></thead><tbody id="soldBody"></tbody><tfoot id="soldFoot"></tfoot></table></div>
+      <div id="soldEmpty" class="empty" hidden>Todavía no hay perfumes vendidos. Cuando marques uno como vendido en Productos, va a aparecer en esta tabla.</div></div>
       <div class="bar"><input id="isearch" type="search" placeholder="Buscar perfume…">
         <select id="ifilter" aria-label="Filtrar por socia"><option value="">Todas</option><option value="sofia">Sofia Macarena</option><option value="xime">Xime</option><option value="ambas">Conjuntas (las dos)</option></select>
         <button class="btn" id="newI">+ Nuevo registro</button></div>
@@ -106,6 +110,16 @@
     <label>Descripción<textarea id="pd" rows="3" placeholder="Notas, tamaño, ocasión… (Google lee este texto: describí bien el perfume)"></textarea></label>
     <div><span class="lbl">Categorías <em>(podés elegir varias)</em></span><div class="checks" id="pcats"></div></div>
     <label class="sw"><input type="checkbox" id="psold"><i></i>Marcar como vendido</label>
+    <div id="psoldBox" class="sold-box" hidden>
+      <label>¿De quién es la venta?<select id="psoldOwner">
+        <option value="">Elegí una opción…</option>
+        <option value="sofia">Sofia Macarena</option>
+        <option value="xime">Xime</option>
+        <option value="ambas">De las dos (venta conjunta, 50/50)</option>
+      </select></label>
+      <label>Precio de compra (cada uno)<input id="psoldBuy" type="number" min="0" step="any" placeholder="Para calcular la ganancia en Socias"></label>
+      <p class="hint">Al guardar como vendido, el perfume sigue en la lista de Productos y pasa a la tabla de perfumes vendidos de Socias, sumando a la facturación y a la ganancia. Si ya tiene un registro con stock en Socias, se descuenta una unidad de ese registro.</p>
+    </div>
     <div class="dz" id="pz"><input type="file" id="pfile" accept="image/png,image/jpeg,image/webp,video/*"><div class="dz-t"><b>Elegí o arrastrá un archivo</b><span>PNG, JPG o video</span></div><div class="pv"></div></div>
     <details class="lpbox"><summary>Landing page de este perfume (opcional)</summary>
       <div class="lpin">
@@ -191,6 +205,22 @@
     <p class="hint" id="iprev"></p>
     <div class="sh-f"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Guardar registro</button></div>
   </form>
+</div></div>
+
+<!-- Marcar como vendido -->
+<div class="mod" id="soldm" hidden><div class="sheet sm" role="dialog" aria-modal="true" aria-labelledby="soldT">
+  <div class="sh-b"><h2 id="soldT">Marcar como vendido</h2>
+    <p class="hint" id="soldName"></p>
+    <label>¿De quién es la venta?<select id="soldOwner">
+      <option value="">Elegí una opción…</option>
+      <option value="sofia">Sofia Macarena</option>
+      <option value="xime">Xime</option>
+      <option value="ambas">De las dos (venta conjunta, 50/50)</option>
+    </select></label>
+    <label id="soldBuyWrap">Precio de compra (cada uno)<input id="soldBuy" type="number" min="0" step="any" placeholder="Para calcular la ganancia en Socias"></label>
+    <p class="hint" id="soldHint">El perfume sigue en la lista de Productos y pasa a la tabla de perfumes vendidos de Socias, sumando a la facturación y a la ganancia.</p>
+  </div>
+  <div class="sh-f"><button class="btn ghost" id="soldNo" type="button">Cancelar</button><button class="btn" id="soldYes" type="button">Marcar vendido</button></div>
 </div></div>
 
 <!-- Confirmación -->
