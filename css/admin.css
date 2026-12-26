@@ -140,3 +140,13 @@ textarea{resize:vertical;font-family:inherit}
 .stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.tip{margin-top:16px}
 .row.cat{grid-template-columns:1fr auto}
 @media(max-width:860px){.nav{grid-template-columns:repeat(6,1fr)}.nav button{font-size:.62rem;padding:8px 0}.three{grid-template-columns:1fr}.row.cat{grid-template-columns:1fr}.row .ac{justify-content:stretch}}
+
+/* socias */
+select{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:12px 14px;color:var(--ivory);font-weight:300}
+select option{background:var(--mid);color:var(--ivory)}
+.bar select{max-width:240px}
+.soc-sum{display:grid;gap:10px}
+.soc-line{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)}
+.soc-line b{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--gold-l);min-width:210px}
+.soc-line span{color:var(--mut);font-size:.9rem}.soc-line strong{color:var(--ivory);font-weight:500}
+@media(max-width:860px){.nav{grid-template-columns:repeat(7,1fr)}.nav button{font-size:.56rem}.bar select{max-width:none;flex:1 1 100%}.soc-line b{min-width:0}}
