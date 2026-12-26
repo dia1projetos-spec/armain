@@ -1,6 +1,6 @@
 import * as F from "./firebase.js";
 const {db,auth,esc,money,opt}=F,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let P=[],C=[],S=[],B=[],WA="",editP=null,editC=null,editB=null;
+let P=[],C=[],S=[],B=[],I=[],WA="",editP=null,editC=null,editB=null,editI=null;
 
 const toast=(m,bad)=>{const t=$("#toast");t.textContent=m;t.className="on"+(bad?" bad":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="",3800)};
 const errMsg=e=>e.code==="permission-denied"||/permission/i.test(e.message)?"Sin permiso: tu email debe coincidir con el de las reglas de Firestore.":e.message||"Ocurrió un error";
@@ -52,15 +52,15 @@ $("#loginForm").onsubmit=async e=>{e.preventDefault();const b=$("#lbtn"),er=$("#
 $$("[data-out]").forEach(b=>b.onclick=()=>F.signOut(auth));
 
 /* ---------- navegación ---------- */
-const T={home:"Resumen",products:"Productos",cats:"Categorías",slides:"Slides del inicio",blog:"Blog",config:"WhatsApp de pedidos"};
+const T={home:"Resumen",products:"Productos",cats:"Categorías",slides:"Slides del inicio",blog:"Blog",socias:"Socias · compras y lucro",config:"WhatsApp de pedidos"};
 function go(v){$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));$("#vt").textContent=T[v];scrollTo(0,0)}
 $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 
 async function refresh(){
-  try{[P,C,S,B]=await Promise.all(["products","categories","slides","posts"].map(read));
+  try{[P,C,S,B,I]=await Promise.all(["products","categories","slides","posts","inventory"].map(read));
     const c=await F.getDoc(F.doc(db,"settings","main"));WA=c.exists()?c.data().whatsapp||"":"";}
   catch(e){toast(errMsg(e),1)}
-  drawP();drawC();drawS();drawB();drawHome();$("#wn").value=WA;$("#wtest").hidden=!WA;if(WA)$("#wtest").href="https://wa.me/"+WA;
+  drawP();drawC();drawS();drawB();drawI();drawHome();$("#wn").value=WA;$("#wtest").hidden=!WA;if(WA)$("#wtest").href="https://wa.me/"+WA;
 }
 function drawHome(){
   const vs=S.filter(s=>s.active!==false).length;
@@ -134,6 +134,61 @@ $("#bf").onsubmit=async e=>{e.preventDefault();const t=$("#bti").value.trim(),b=
   const f=$("#bfile").files[0],btn=e.submitter,old=btn.textContent;
   if(f){btn.disabled=true;try{d.cover=await F.upload(f,p=>{progress(e.target,p);btn.textContent=`Subiendo ${p}%`})}catch(x){btn.disabled=false;btn.textContent=old;progress(e.target,null);return toast(errMsg(x),1)}btn.disabled=false;btn.textContent=old}
   save(e,"posts",editB,d,null,false,"Artículo guardado")};
+
+
+/* ---------- socias: compras, faturamento y lucro ---------- */
+const OWN={sofia:"Sofia Macarena",xime:"Xime",ambas:"Las dos (50/50)"};
+const share=(o,w)=>o==="ambas"?.5:o===w?1:0;
+const calc=i=>{const q=+i.qty||0,sold=Math.min(+i.soldQty||0,q),buy=+i.buyPrice||0,sell=+i.sellPrice||0,extra=+i.extraCost||0;
+  const extraSold=q?extra*sold/q:0;
+  return{q,sold,stock:q-sold,revenue:sold*sell,profit:sold*(sell-buy)-extraSold,
+    potential:(q-sold)*(sell-buy)-(extra-extraSold),invested:(q-sold)*buy+(extra-extraSold)}};
+function totals(list,w){const t={revenue:0,profit:0,potential:0,invested:0,stock:0,sold:0};
+  list.forEach(i=>{const c=calc(i),f=w?share(i.owner,w):1;if(!f)return;
+    t.revenue+=c.revenue*f;t.profit+=c.profit*f;t.potential+=c.potential*f;t.invested+=c.invested*f;t.stock+=c.stock*f;t.sold+=c.sold*f});return t}
+function drawI(){
+  const T=totals(I),SF=totals(I,"sofia"),XI=totals(I,"xime"),JT=totals(I.filter(i=>i.owner==="ambas"));
+  const card=(v,l)=>`<div class="stat"><b>${money(Math.round(v))}</b><span>${l}</span></div>`;
+  $("#socStats").innerHTML=card(T.revenue,"Faturamento total (vendido)")+card(T.profit,"Lucro realizado total")
+    +card(T.potential,"Lucro potencial en stock")+card(T.invested,"Invertido en stock sin vender");
+  const line=(n,t)=>`<div class="soc-line"><b>${n}</b><span>Faturamento <strong>${money(Math.round(t.revenue))}</strong></span><span>Lucro realizado <strong>${money(Math.round(t.profit))}</strong></span><span>Lucro potencial <strong>${money(Math.round(t.potential))}</strong></span><span>En stock <strong>${money(Math.round(t.invested))}</strong></span></div>`;
+  $("#socSummary").innerHTML=line("Sofia Macarena",SF)+line("Xime",XI)+line("Compras conjuntas (total, antes de dividir)",JT)+line("Total general",T);
+  const q=$("#isearch").value.trim().toLowerCase(),f=$("#ifilter").value;
+  const L=I.filter(i=>(!f||i.owner===f)&&(i.productName||"").toLowerCase().includes(q));
+  $("#ilist").innerHTML=L.length?L.map(i=>{const c=calc(i),done=c.stock===0;
+    return `<div class="row"><div class="th">${thumb(P.find(p=>p.id===i.productId)?.media)}</div>
+    <div><b>${esc(i.productName)}<span class="badge ${done?"sold":"ok"}">${done?"Todo vendido":c.stock+" en stock"}</span></b>
+    <small>${OWN[i.owner]||i.owner} · compró ${c.q} a ${money(i.buyPrice)} · revende a ${money(i.sellPrice)}${+i.extraCost?` · costo extra ${money(i.extraCost)}`:""}${i.buyDate?` · compra ${esc(i.buyDate)}`:""}${i.note?` · ${esc(i.note)}`:""}</small>
+    <small>Vendidos ${c.sold}/${c.q} · faturamento ${money(c.revenue)} · lucro ${money(Math.round(c.profit))}${c.stock?` · potencial ${money(Math.round(c.potential))}`:""}</small></div>
+    <div class="pr">${money(Math.round(c.profit))}</div>
+    <div class="ac">${c.stock?`<button class="btn sm ghost" data-sell="${i.id}">Vender 1</button>`:""}<button class="btn sm ghost" data-e="${i.id}">Editar</button><button class="btn sm danger" data-x="${i.id}">Eliminar</button></div></div>`}).join("")
+    :`<div class="empty">${I.length?"Ningún registro coincide con el filtro.":"Todavía no hay registros. Tocá «Nuevo registro» y elegí un perfume del catálogo."}</div>`;
+}
+$("#isearch").oninput=drawI;$("#ifilter").onchange=drawI;
+const iprev=()=>{const i={qty:+$("#iqty").value,soldQty:+$("#isold").value,buyPrice:+$("#ibuy").value,sellPrice:+$("#isell").value,extraCost:+$("#iextra").value};
+  const c=calc(i);$("#iprev").textContent=`Lucro por unidad: ${money(i.sellPrice-i.buyPrice)} · lucro realizado: ${money(Math.round(c.profit))} · lucro potencial en stock: ${money(Math.round(c.potential))}`};
+["iqty","isold","ibuy","isell","iextra"].forEach(id=>$("#"+id).oninput=iprev);
+function formI(i){editI=i?.id||null;$("#if").reset();$("#it").textContent=i?"Editar registro":"Nuevo registro";
+  $("#iprod").innerHTML=P.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} — ${money(p.price)}</option>`).join("")||`<option value="">Primero cargá productos</option>`;
+  if(i){$("#iprod").value=i.productId;$("#iowner").value=i.owner;$("#iqty").value=i.qty;$("#isold").value=i.soldQty||0;
+    $("#ibuy").value=i.buyPrice;$("#isell").value=i.sellPrice;$("#iextra").value=i.extraCost||0;
+    $("#ibuyd").value=i.buyDate||"";$("#iselld").value=i.sellDate||"";$("#inote").value=i.note||""}
+  else{const p=P[0];if(p)$("#isell").value=p.price;$("#ibuyd").value=new Date().toISOString().slice(0,10)}
+  iprev();openM("#im")}
+$("#newI").onclick=()=>formI();
+$("#iprod").onchange=()=>{const p=P.find(x=>x.id===$("#iprod").value);if(p&&!editI)$("#isell").value=p.price;iprev()};
+$("#ilist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.e)formI(I.find(x=>x.id===b.dataset.e));
+  if(b.dataset.x)del("inventory",b.dataset.x,"¿Eliminar este registro?",refresh);
+  if(b.dataset.sell){const i=I.find(x=>x.id===b.dataset.sell),c=calc(i);if(!c.stock)return;
+    try{await F.updateDoc(F.doc(db,"inventory",i.id),{soldQty:c.sold+1,sellDate:new Date().toISOString().slice(0,10),updated:Date.now()});
+      toast("Venta registrada");refresh()}catch(x){toast(errMsg(x),1)}}};
+$("#if").onsubmit=e=>{e.preventDefault();const p=P.find(x=>x.id===$("#iprod").value);
+  if(!p)return toast("Elegí un perfume del catálogo.",1);
+  const qty=Math.max(1,+$("#iqty").value||1),sold=Math.min(qty,Math.max(0,+$("#isold").value||0));
+  save(e,"inventory",editI,{productId:p.id,productName:p.name,owner:$("#iowner").value,qty,soldQty:sold,
+    buyPrice:+$("#ibuy").value,sellPrice:+$("#isell").value,extraCost:+$("#iextra").value||0,
+    buyDate:$("#ibuyd").value,sellDate:$("#iselld").value,note:$("#inote").value.trim()},null,false,"Registro guardado")};
 
 /* ---------- whatsapp ---------- */
 $("#cf").onsubmit=async e=>{e.preventDefault();const n=$("#wn").value.replace(/\D/g,"");
