@@ -191,3 +191,6 @@ select option{background:var(--mid);color:var(--ivory)}
 /* miniatura de vendidos más grande para reconocer el perfume */
 .th.sm{width:72px;height:72px;border:1px solid var(--line)}
 .tbl input::placeholder{font-size:.85rem}
+
+/* navegación móvil con 8 secciones */
+@media(max-width:860px){.nav{grid-template-columns:repeat(8,1fr)}.nav button{font-size:.5rem;padding:8px 0}}

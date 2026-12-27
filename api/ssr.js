@@ -94,13 +94,13 @@ ${(o.ld||[]).filter(Boolean).map(ld).join("")}</head>
 <button id="cartBtn" class="ico" aria-label="Abrir carrito">${IC.bag}<span id="count">0</span></button></div></div>
 <form id="hsearch" class="hs" action="/#catalogo" method="get" role="search" hidden><input id="hq" name="q" type="search" placeholder="Buscar perfume o marca" aria-label="Buscar perfume o marca" autocomplete="off"><button class="btn sm" type="submit">Buscar</button></form></header>
 <div id="menu" class="ps ps-l" role="dialog" aria-modal="true" aria-label="Menú" aria-hidden="true"><div class="ps-h"><b>Menú</b><button class="ico" data-close aria-label="Cerrar menú">${IC.x}</button></div>
-<nav class="ps-nav" aria-label="Menú"><a href="/#catalogo">Perfumes</a><a href="/blog">Blog</a><a href="/#nosotros">Nosotros</a><a href="/#como-comprar">Cómo comprar</a><a href="/#faq">Preguntas frecuentes</a></nav>
+<nav class="ps-nav" aria-label="Menú"><a href="/#catalogo">Perfumes</a><a href="/historias">Historias</a><a href="/blog">Blog</a><a href="/#nosotros">Nosotros</a><a href="/#como-comprar">Cómo comprar</a><a href="/#faq">Preguntas frecuentes</a></nav>
 <div class="ps-f">${o.wa?`<a class="btn" href="${h(waUrl(o,WA_HI))}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>`:""}<button class="btn ghost" type="button" data-install>Instalar app</button></div></div>
 <div id="scrim" class="scrim"></div>
 ${body}
 <footer class="ft"><div class="wrap ft-g">
 <div class="ft-b"><img src="/img/logo.png" alt="${NAME}" width="140" height="75" loading="lazy"><p>Perfumería online en Argentina. Elegí tu fragancia y coordinamos el pedido por WhatsApp.</p>${o.wa?`<a class="btn sm" href="${h(waUrl(o,WA_HI))}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>`:""}</div>
-<nav aria-label="Enlaces útiles"><p class="fh">Tienda</p><a href="/#catalogo">Perfumes</a><a href="/blog">Blog</a><a href="/#nosotros">Nosotros</a><a href="/#como-comprar">Cómo comprar</a><a href="/#faq">Preguntas frecuentes</a></nav>
+<nav aria-label="Enlaces útiles"><p class="fh">Tienda</p><a href="/#catalogo">Perfumes</a><a href="/historias">Historias de perfumes</a><a href="/blog">Blog</a><a href="/#nosotros">Nosotros</a><a href="/#como-comprar">Cómo comprar</a><a href="/#faq">Preguntas frecuentes</a></nav>
 ${o.short&&o.short.length?`<nav aria-label="Categorías"><p class="fh">Categorías</p>${o.short.map(c=>`<a href="/categoria/${slugOf(c)}">${h(c.name)}</a>`).join("")}</nav>`:""}
 <div class="ft-i"><p class="fh">Envíos y pagos</p><p>Envíos a todo el país.</p><p>Pago por transferencia o efectivo.</p><button class="btn ghost sm" type="button" data-install>Instalar app</button></div></div>
 <p class="ft-c">© ${new Date().getFullYear()} ${NAME} · <a href="/admin.html" class="quiet" rel="nofollow">Acceso</a></p></footer>
@@ -201,31 +201,63 @@ ${rel.length?`<section><h2 class="title">Perfumes mencionados</h2><div id="grid"
   return shell({...o,type:"article",path:u,title:clip(`${b.title} | ${NAME}`,66),desc:clip(b.excerpt||b.content,158),image:b.cover?img(b.cover,1200):"",
     ld:[crumbLd(o,bc),{"@context":"https://schema.org","@type":"BlogPosting",headline:clip(b.title,110),description:clip(b.excerpt||b.content,200),image:b.cover?[img(b.cover,1200)]:undefined,datePublished:new Date(b.created||Date.now()).toISOString(),dateModified:new Date(b.updated||b.created||Date.now()).toISOString(),inLanguage:"es-AR",mainEntityOfPage:o.origin+u,author:{"@type":"Organization",name:NAME,url:o.origin},publisher:{"@type":"Organization",name:NAME,logo:{"@type":"ImageObject",url:o.origin+"/img/icon-512.png"}}}]},body)}
 
+
+/* ---------- historias de perfumes ---------- */
+const videoEmbed=u=>{u=String(u||"").trim();
+  let m=u.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if(m)return{src:`https://www.youtube-nocookie.com/embed/${m[1]}`,kind:"youtube"};
+  m=u.match(/instagram\.com\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
+  if(m)return{src:`https://www.instagram.com/${m[1]==="p"?"p":"reel"}/${m[2]}/embed`,kind:"instagram"};
+  return null};
+const videoHtml=(u,title)=>{const v=videoEmbed(u);return v?`<div class="video ${v.kind}"><iframe src="${v.src}" title="${h(title||"Video")}" loading="lazy" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:""};
+const storyUrl=s=>"/historias/"+(s.slug||s.id);
+const storyCard=(s,d)=>{const p=d.P.find(x=>x.id===s.productId),cov=s.cover||p?.media;
+  return `<a class="pcard rv" href="${storyUrl(s)}">${cov?`<div class="pc-i">${pic(cov,s.title,{ws:[480,640,800],sizes:"(max-width:700px) 78vw,30vw",iw:800,ih:533})}</div>`:""}<div class="pc-t"><small>${h([s.house,s.year].filter(Boolean).join(" · ")||"Historia")}${s.videoUrl?" · Con video":""}</small><h3>${h(s.title)}</h3><p>${h(clip(s.inspiration||s.content,140))}</p><span>Leer la historia →</span></div></a>`};
+function historias(d,o){
+  const bc=[["Inicio","/"],["Historias"]];
+  const body=`<main id="main" class="wrap page">${crumbs(bc)}<h1 class="title l">Historias de perfumes</h1><p class="lead">Cada fragancia tiene un origen: una casa, un creador, una inspiración. Acá contamos la historia detrás de los perfumes de Armain, con fotos y videos.</p><div class="pgrid">${d.H.length?d.H.map(s=>storyCard(s,d)).join(""):'<p class="empty">Muy pronto vamos a publicar la primera historia. Volvé a visitarnos.</p>'}</div></main>`;
+  return shell({...o,path:"/historias",title:`Historias de perfumes: origen, creadores e inspiración | ${NAME}`,desc:"Descubrí la historia detrás de cada perfume: su casa, su creador, el año de lanzamiento y la inspiración de cada fragancia, con fotos y videos.",ld:[crumbLd(o,bc),{"@context":"https://schema.org","@type":"CollectionPage",name:"Historias de perfumes",url:o.origin+"/historias",inLanguage:"es-AR",mainEntity:{"@type":"ItemList",itemListElement:d.H.map((s,i)=>({"@type":"ListItem",position:i+1,url:o.origin+storyUrl(s),name:s.title}))}}]},body)}
+function historia(d,o,s){
+  const p=d.P.find(x=>x.id===s.productId),cov=s.cover||p?.media,bc=[["Inicio","/"],["Historias","/historias"],[s.title]],u=storyUrl(s);
+  const facts=[["Casa",s.house],["Creador",s.creator],["Año de lanzamiento",s.year],["Inspiración",s.inspiration]].filter(f=>f[1]);
+  const body=`<main id="main" class="wrap page">${crumbs(bc)}<article class="post"><header>${s.house?`<small class="eyebrow">${h(s.house)}</small>`:""}<h1>${h(s.title)}</h1><p class="meta"><time datetime="${day(s.created)}">${long(s.created)}</time> · Por ${NAME}</p></header>
+${cov?`<div class="cover">${media(cov,s.title,1200,'loading="eager"').replace('loading="lazy"','')}</div>`:""}
+${facts.length?`<dl class="facts">${facts.map(f=>`<div><dt>${f[0]}</dt><dd>${h(f[1])}</dd></div>`).join("")}</dl>`:""}
+<div class="prose">${md(s.content)}</div>
+${videoHtml(s.videoUrl,s.title)}</article>
+${p?`<section><h2 class="title">El perfume de esta historia</h2><div id="grid">${card(p,d)}</div></section>`:""}
+<p class="center"><a class="btn ghost" href="/historias">Ver todas las historias</a></p></main>`;
+  return shell({...o,type:"article",path:u,title:clip(`${s.title} | Historias de perfumes | ${NAME}`,66),desc:clip(s.inspiration||s.content,158),image:cov?img(cov,1200):"",
+    ld:[crumbLd(o,bc),{"@context":"https://schema.org","@type":"Article",headline:clip(s.title,110),description:clip(s.inspiration||s.content,200),image:cov?[img(cov,1200)]:undefined,datePublished:new Date(s.created||Date.now()).toISOString(),dateModified:new Date(s.updated||s.created||Date.now()).toISOString(),inLanguage:"es-AR",mainEntityOfPage:o.origin+u,author:{"@type":"Organization",name:NAME,url:o.origin},publisher:{"@type":"Organization",name:NAME,logo:{"@type":"ImageObject",url:o.origin+"/img/icon-512.png"}}}]},body)}
+
 const notFound=(d,o)=>shell({...o,path:"/404",noindex:1,title:"Página no encontrada | "+NAME,desc:"La página que buscás no existe."},`<main id="main" class="wrap page"><h1 class="title">Página no encontrada</h1><p class="center"><a class="btn" href="/">Volver al inicio</a></p></main>`);
 
 function sitemap(d,o){
   const im=m=>m&&m.type!=="video"?img(m,1200):"";
-  const u=[["/",day(Math.max(0,...d.P.map(p=>p.updated||p.created||0))||Date.now()),"1.0"],["/blog",day(d.B[0]?.created),"0.7"],
+  const u=[["/",day(Math.max(0,...d.P.map(p=>p.updated||p.created||0))||Date.now()),"1.0"],["/blog",day(d.B[0]?.created),"0.7"],["/historias",day(d.H[0]?.created),"0.7"],
+    ...d.H.map(s=>[storyUrl(s),day(s.updated||s.created),"0.7",im(s.cover)]),
     ...d.C.map(c=>["/categoria/"+(c.slug||c.id),day(c.updated||c.created),"0.8"]),
     ...d.P.flatMap(p=>[[url(p),day(p.updated||p.created),"0.9",im(p.media)],...(p.lpOn?[["/lp/"+(p.slug||p.id),day(p.updated||p.created),"0.8",im(p.media)]]:[])]),
     ...d.B.map(b=>["/blog/"+(b.slug||b.id),day(b.updated||b.created),"0.7",im(b.cover)])];
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${u.map(([p,m,pr,i])=>`<url><loc>${o.origin}${h(p)}</loc><lastmod>${m}</lastmod><priority>${pr}</priority>${i?`<image:image><image:loc>${h(i)}</image:loc></image:image>`:""}</url>`).join("")}</urlset>`}
 const robots=o=>`User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\n\n${["GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","Claude-User","PerplexityBot","Google-Extended","Applebot-Extended"].map(b=>`User-agent: ${b}\nAllow: /\n`).join("\n")}\nSitemap: ${o.origin}/sitemap.xml\n`;
-const llms=(d,o)=>`# ${NAME}\n\n> Perfumería online de Argentina. Fragancias seleccionadas; los pedidos se coordinan por WhatsApp. Sitio en español (es-AR), precios en pesos argentinos (ARS).\n\n## Categorías\n${d.C.map(c=>`- [${c.name}](${o.origin}/categoria/${c.slug||c.id})${c.desc?": "+clip(c.desc,120):""}`).join("\n")}\n\n## Perfumes\n${d.P.map(p=>`- [${p.name}](${o.origin}${url(p)}): ${p.brand?p.brand+". ":""}${money(p.price)}${p.sold?" (vendido)":""}. ${clip(p.desc,140)}`).join("\n")}\n\n## Blog\n${d.B.map(b=>`- [${b.title}](${o.origin}/blog/${b.slug||b.id}): ${clip(b.excerpt||b.content,140)}`).join("\n")}\n`;
+const llms=(d,o)=>`# ${NAME}\n\n> Perfumería online de Argentina. Fragancias seleccionadas; los pedidos se coordinan por WhatsApp. Sitio en español (es-AR), precios en pesos argentinos (ARS).\n\n## Categorías\n${d.C.map(c=>`- [${c.name}](${o.origin}/categoria/${c.slug||c.id})${c.desc?": "+clip(c.desc,120):""}`).join("\n")}\n\n## Perfumes\n${d.P.map(p=>`- [${p.name}](${o.origin}${url(p)}): ${p.brand?p.brand+". ":""}${money(p.price)}${p.sold?" (vendido)":""}. ${clip(p.desc,140)}`).join("\n")}\n\n## Blog\n${d.B.map(b=>`- [${b.title}](${o.origin}/blog/${b.slug||b.id}): ${clip(b.excerpt||b.content,140)}`).join("\n")}\n\n## Historias de perfumes\n${d.H.map(s=>`- [${s.title}](${o.origin}${storyUrl(s)})${s.house?": "+s.house:""}${s.creator?", creado por "+s.creator:""}${s.year?" ("+s.year+")":""}. ${clip(s.inspiration||s.content,140)}`).join("\n")}\n`;
 
 module.exports=async(req,res)=>{
   const {r="home",slug=""}=req.query,o={origin:SITE};
   try{
-    const [P,C,S,B,wa]=await Promise.all([...["products","categories","slides","posts"].map(list),setting()]);
-    const d={P:P.sort((a,b)=>(b.created||0)-(a.created||0)),C:C.sort((a,b)=>String(a.name).localeCompare(b.name,"es")),S,B:B.filter(b=>b.published!==false).sort((a,b)=>(b.created||0)-(a.created||0))};o.short=shortcuts(d.C);o.wa=wa;d.wa=wa;
+    const [P,C,S,B,H,wa]=await Promise.all([...["products","categories","slides","posts"].map(list),list("stories").catch(()=>[]),setting()]);
+    const d={P:P.sort((a,b)=>(b.created||0)-(a.created||0)),C:C.sort((a,b)=>String(a.name).localeCompare(b.name,"es")),S,B:B.filter(b=>b.published!==false).sort((a,b)=>(b.created||0)-(a.created||0)),H:H.filter(s=>s.published!==false).sort((a,b)=>(b.created||0)-(a.created||0))};o.short=shortcuts(d.C);o.wa=wa;d.wa=wa;
     const f=(L)=>L.find(x=>x.slug===slug||x.id===slug);let t="text/html; charset=utf-8",code=200,out;
     if(r==="home")out=home(d,o);
     else if(r==="cat"){const c=f(d.C);out=c?category(d,o,c):(code=404,notFound(d,o))}
     else if(r==="product"){const p=f(d.P);out=p?product(d,o,p):(code=404,notFound(d,o))}
     else if(r==="lp"){const p=f(d.P);if(p&&p.lpOn)out=landing(d,o,p);else if(p){res.statusCode=302;res.setHeader("Location",url(p));return res.end()}else{code=404;out=notFound(d,o)}}
     else if(r==="blog")out=blog(d,o);
+    else if(r==="historias")out=historias(d,o);
+    else if(r==="historia"){const s=f(d.H);out=s?historia(d,o,s):(code=404,notFound(d,o))}
     else if(r==="post"){const b=f(d.B);out=b?post(d,o,b):(code=404,notFound(d,o))}
-    else if(r==="debug"){t="application/json; charset=utf-8";out=JSON.stringify({productos:d.P.length,categorias:d.C.length,slides:d.S.map(x=>({titulo:x.title,activo:x.active,imagen:x.media?.url||null,tipo:x.media?.type||null})),articulos:d.B.length,whatsapp:d.wa?"configurado":"falta",tarjetas:d.P.map(p=>({nombre:p.name,etiqueta:eyebrow(p,d),resumen:summary(p)})),grupos:d.C.map(c=>({categoria:c.name,grupo:groupOf(c.name)}))},null,1)}
+    else if(r==="debug"){t="application/json; charset=utf-8";out=JSON.stringify({productos:d.P.length,categorias:d.C.length,slides:d.S.map(x=>({titulo:x.title,activo:x.active,imagen:x.media?.url||null,tipo:x.media?.type||null})),articulos:d.B.length,historias:d.H.length,whatsapp:d.wa?"configurado":"falta",tarjetas:d.P.map(p=>({nombre:p.name,etiqueta:eyebrow(p,d),resumen:summary(p)})),grupos:d.C.map(c=>({categoria:c.name,grupo:groupOf(c.name)}))},null,1)}
     else if(r==="sitemap"){t="application/xml; charset=utf-8";out=sitemap(d,o)}
     else if(r==="robots"){t="text/plain; charset=utf-8";out=robots(o)}
     else if(r==="llms"){t="text/plain; charset=utf-8";out=llms(d,o)}

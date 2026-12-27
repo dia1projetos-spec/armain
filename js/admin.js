@@ -1,6 +1,6 @@
 import * as F from "./firebase.js";
 const {db,auth,esc,money,opt}=F,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let P=[],C=[],S=[],B=[],I=[],WA="",editP=null,editC=null,editB=null,editI=null;
+let P=[],C=[],S=[],B=[],I=[],H=[],WA="",editP=null,editC=null,editB=null,editI=null,editH=null;
 
 const toast=(m,bad)=>{const t=$("#toast");t.textContent=m;t.className="on"+(bad?" bad":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="",3800)};
 const errMsg=e=>e.code==="permission-denied"||/permission/i.test(e.message)?"Sin permiso: tu email debe coincidir con el de las reglas de Firestore.":e.message||"Ocurrió un error";
@@ -54,7 +54,7 @@ $("#loginForm").onsubmit=async e=>{e.preventDefault();const b=$("#lbtn"),er=$("#
 $$("[data-out]").forEach(b=>b.onclick=()=>F.signOut(auth));
 
 /* ---------- navegación ---------- */
-const T={home:"Resumen",products:"Productos",cats:"Categorías",slides:"Slides del inicio",blog:"Blog",socias:"Socias · compras y ganancia",config:"WhatsApp de pedidos"};
+const T={home:"Resumen",products:"Productos",cats:"Categorías",slides:"Slides del inicio",blog:"Blog",historias:"Historias de perfumes",socias:"Socias · compras y ganancia",config:"WhatsApp de pedidos"};
 function go(v){$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));$("#vt").textContent=T[v];scrollTo(0,0)}
 $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 
@@ -62,7 +62,8 @@ async function refresh(){
   try{[P,C,S,B,I]=await Promise.all(["products","categories","slides","posts","inventory"].map(read));
     const c=await F.getDoc(F.doc(db,"settings","main"));WA=c.exists()?c.data().whatsapp||"":"";}
   catch(e){toast(errMsg(e),1)}
-  drawP();drawC();drawS();drawB();drawI();drawHome();$("#wn").value=WA;$("#wtest").hidden=!WA;if(WA)$("#wtest").href="https://wa.me/"+WA;
+  try{H=await read("stories")}catch{H=[]}
+  drawP();drawC();drawS();drawB();drawH();drawI();drawHome();$("#wn").value=WA;$("#wtest").hidden=!WA;if(WA)$("#wtest").href="https://wa.me/"+WA;
 }
 function drawHome(){
   const vs=S.filter(s=>s.active!==false).length;
@@ -328,6 +329,36 @@ $("#if").onsubmit=async e=>{e.preventDefault();const p=P.find(x=>x.id===$("#ipro
     buyPrice:+$("#ibuy").value,sellPrice:+$("#isell").value,extraCost:+$("#iextra").value||0,
     buyDate:$("#ibuyd").value,sellDate:$("#iselld").value,note:$("#inote").value.trim()},null,false,"Registro guardado");
   if(rid){try{await syncProductSold(p.id);refresh()}catch(x){toast(errMsg(x),1)}}};
+
+
+/* ---------- historias de perfumes ---------- */
+const videoOk=u=>!u||/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)[A-Za-z0-9_-]{11}/.test(u)||/instagram\.com\/(?:p|reel|reels|tv)\/[A-Za-z0-9_-]+/.test(u);
+function drawH(){
+  $("#hlist").innerHTML=H.length?H.map(x=>{const p=P.find(q=>q.id===x.productId);
+    return `<div class="row"><div class="th">${thumb(x.cover||p?.media)}</div><div><b>${esc(x.title)}<span class="badge ${x.published===false?"dr":"ok"}">${x.published===false?"Borrador":"Publicada"}</span>${x.videoUrl?'<span class="badge lp">Video</span>':""}</b><small>${esc([x.house,x.creator,x.year].filter(Boolean).join(" · "))||"Sin datos de casa/creador"} · /historias/${esc(x.slug||x.id)}</small></div><span></span><div class="ac"><a class="btn sm ghost" href="/historias/${x.slug||x.id}" target="_blank">Ver</a><button class="btn sm ghost" data-e="${x.id}">Editar</button><button class="btn sm danger" data-x="${x.id}">Eliminar</button></div></div>`}).join("")
+    :`<div class="empty">Todavía no hay historias. Tocá «Nueva historia», elegí un perfume y contá su origen, su creador y su inspiración. Podés sumar un video de YouTube o Instagram.</div>`}
+function formH(x){editH=x?.id||null;$("#hf").reset();$("#hz").show(null);progress($("#hf"),null);$("#ht").textContent=x?"Editar historia":"Nueva historia";
+  $("#hprod").innerHTML=`<option value="">Sin perfume vinculado</option>`+P.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} — ${money(p.price)}</option>`).join("");
+  $("#hpub").checked=x?x.published!==false:true;
+  if(x){$("#hprod").value=x.productId||"";$("#hti").value=x.title;$("#hhouse").value=x.house||"";$("#hcreator").value=x.creator||"";
+    $("#hyear").value=x.year||"";$("#hinsp").value=x.inspiration||"";$("#hcontent").value=x.content||"";$("#hvideo").value=x.videoUrl||"";
+    $("#hz .pv").innerHTML=thumb(x.cover)}
+  openM("#hm")}
+$("#newH").onclick=()=>formH();
+$("#hprod").onchange=()=>{const p=P.find(x=>x.id===$("#hprod").value);
+  if(p&&!$("#hti").value.trim())$("#hti").value="La historia detrás de "+p.name.split(" — ")[0]};
+$("#hlist").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.e)formH(H.find(x=>x.id===b.dataset.e));
+  if(b.dataset.x)del("stories",b.dataset.x,"¿Eliminar esta historia?",refresh)};
+$("#hf").onsubmit=async e=>{e.preventDefault();const t=$("#hti").value.trim(),x=H.find(q=>q.id===editH),v=$("#hvideo").value.trim();
+  if(!videoOk(v))return toast("Ese enlace no parece de YouTube ni de Instagram. Pegá el enlace completo del video o dejalo vacío.",1);
+  const p=P.find(q=>q.id===$("#hprod").value);
+  const d={productId:p?.id||"",productName:p?.name||"",title:t,house:$("#hhouse").value.trim(),creator:$("#hcreator").value.trim(),
+    year:$("#hyear").value.trim(),inspiration:$("#hinsp").value.trim(),content:$("#hcontent").value.trim(),videoUrl:v,
+    published:$("#hpub").checked,slug:x?.slug||uniq(slug(t),H,editH),cover:x?.cover||null};
+  const f=$("#hfile").files[0],btn=e.submitter,old=btn.textContent;
+  if(f){btn.disabled=true;try{d.cover=await F.upload(f,pc=>{progress(e.target,pc);btn.textContent=`Subiendo ${pc}%`})}catch(err){btn.disabled=false;btn.textContent=old;progress(e.target,null);return toast(errMsg(err),1)}btn.disabled=false;btn.textContent=old}
+  save(e,"stories",editH,d,null,false,"Historia guardada")};
 
 /* ---------- whatsapp ---------- */
 $("#cf").onsubmit=async e=>{e.preventDefault();const n=$("#wn").value.replace(/\D/g,"");

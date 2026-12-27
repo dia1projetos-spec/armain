@@ -76,3 +76,12 @@ section+section{margin-top:50px}
   .lp-bar small{display:block;color:var(--mut);font-size:.78rem;line-height:1.2}.lp-bar b{font-family:var(--serif);font-size:1.4rem;color:var(--gold-l)}
   .lpb .ft{padding-bottom:90px}
 }
+
+/* historias de perfumes */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:0 0 2rem}
+.facts div{border:1px solid rgba(196,164,107,.3);background:linear-gradient(180deg,rgba(196,164,107,.1),transparent);padding:16px 18px}
+.facts dt{color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-size:.75rem;margin-bottom:5px}
+.facts dd{font-family:var(--serif);font-size:1.3rem;color:var(--ivory);line-height:1.25}
+.video{position:relative;aspect-ratio:16/9;margin:2rem 0;background:#000;border:1px solid rgba(196,164,107,.3)}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video.instagram{aspect-ratio:4/5;max-width:540px;margin-left:auto;margin-right:auto}
