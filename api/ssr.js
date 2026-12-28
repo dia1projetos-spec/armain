@@ -5,7 +5,7 @@ const DB=`https://firestore.googleapis.com/v1/projects/${PID}/databases/(default
 const dec=v=>{const k=Object.keys(v)[0],x=v[k];return k==="arrayValue"?(x.values||[]).map(dec):k==="mapValue"?obj(x.fields):k==="nullValue"?null:["integerValue","doubleValue"].includes(k)?+x:x};
 const obj=f=>Object.fromEntries(Object.entries(f||{}).map(([k,v])=>[k,dec(v)]));
 async function setting(){try{const r=await fetch(`${DB}/settings/main?key=${KEY}`);if(!r.ok)return"";const j=await r.json();return String(obj(j.fields).whatsapp||"").replace(/\D/g,"")}catch{return""}}
-async function list(col){const out=[];let tok="";do{const r=await fetch(`${DB}/${col}?pageSize=300&key=${KEY}${tok?"&pageToken="+tok:""}`);if(!r.ok)throw new Error(col+" "+r.status);const j=await r.json();(j.documents||[]).forEach(d=>out.push({id:d.name.split("/").pop(),...obj(d.fields)}));tok=j.nextPageToken}while(tok);return out}
+async function list(col){const out=[];let tok="";do{let r;for(let a=0;;a++){r=await fetch(`${DB}/${col}?pageSize=300&key=${KEY}${tok?"&pageToken="+tok:""}`);if(r.ok||a>=3||![429,500,502,503].includes(r.status))break;await new Promise(z=>setTimeout(z,600*(a+1)))}if(!r.ok)throw new Error(col+" "+r.status);const j=await r.json();(j.documents||[]).forEach(d=>out.push({id:d.name.split("/").pop(),...obj(d.fields)}));tok=j.nextPageToken}while(tok);return out}
 const h=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"$ "+Number(n||0).toLocaleString("es-AR");
 const clip=(s,n)=>{s=String(s||"").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/^[-*#\s]+/gm,"").replace(/\*\*/g,"").replace(/\s+/g," ").trim();return s.length>n?s.slice(0,n-1).replace(/\s\S*$/,"")+"…":s};
@@ -271,7 +271,7 @@ module.exports=async(req,res)=>{
     else if(r==="llms"){t="text/plain; charset=utf-8";out=llms(d,o)}
     else{code=404;out=notFound(d,o)}
     res.statusCode=code;res.setHeader("Content-Type",t);
-    res.setHeader("Cache-Control",r==="debug"?"no-store":code===200?"public, max-age=0, s-maxage=5, must-revalidate":"public, max-age=0, s-maxage=30, must-revalidate");
+    res.setHeader("Cache-Control",r==="debug"?"no-store":code===200?"public, max-age=0, s-maxage=120,stale-while-revalidate=600, must-revalidate":"public, max-age=0, s-maxage=30, must-revalidate");
     res.end(out);
   }catch(e){console.error(e);res.statusCode=503;if(req.query.r==="debug")return res.end(JSON.stringify({error:String(e.message)}));res.setHeader("Retry-After","60");res.setHeader("Content-Type","text/plain; charset=utf-8");res.end("Servicio no disponible momentáneamente. Reintentá en un minuto.")}
 };
