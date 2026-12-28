@@ -251,11 +251,16 @@ function sitemap(d,o){
 const robots=o=>`User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\n\n${["GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","Claude-User","PerplexityBot","Google-Extended","Applebot-Extended"].map(b=>`User-agent: ${b}\nAllow: /\n`).join("\n")}\nSitemap: ${o.origin}/sitemap.xml\n`;
 const llms=(d,o)=>`# ${NAME}\n\n> Perfumería online de Argentina. Fragancias seleccionadas; los pedidos se coordinan por WhatsApp. Sitio en español (es-AR), precios en pesos argentinos (ARS).\n\n## Categorías\n${d.C.map(c=>`- [${c.name}](${o.origin}/categoria/${c.slug||c.id})${c.desc?": "+clip(c.desc,120):""}`).join("\n")}\n\n## Perfumes\n${d.P.map(p=>`- [${p.name}](${o.origin}${url(p)}): ${p.brand?p.brand+". ":""}${money(p.price)}${p.sold?" (vendido)":""}. ${clip(p.desc,140)}`).join("\n")}\n\n## Blog\n${d.B.map(b=>`- [${b.title}](${o.origin}/blog/${b.slug||b.id}): ${clip(b.excerpt||b.content,140)}`).join("\n")}\n\n## Historias de perfumes\n${d.H.map(s=>`- [${s.title}](${o.origin}${storyUrl(s)})${s.house?": "+s.house:""}${s.creator?", creado por "+s.creator:""}${s.year?" ("+s.year+")":""}. ${clip(s.inspiration||s.content,140)}`).join("\n")}\n`;
 
+let CACHE=null,CACHE_T=0;
+async function loadAll(){
+  if(CACHE&&Date.now()-CACHE_T<600000)return CACHE;
+  const [P,C,S,B,H,R,wa]=await Promise.all([...["products","categories","slides","posts"].map(list),list("stories").catch(()=>[]),list("reviews").catch(()=>[]),setting()]);
+  CACHE={P:P.sort((a,b)=>(b.created||0)-(a.created||0)),C:C.sort((a,b)=>String(a.name).localeCompare(b.name,"es")),S,B:B.filter(b=>b.published!==false).sort((a,b)=>(b.created||0)-(a.created||0)),H:H.filter(s=>s.published!==false).sort((a,b)=>(b.created||0)-(a.created||0)),R,wa};CACHE_T=Date.now();return CACHE}
 module.exports=async(req,res)=>{
   const {r="home",slug=""}=req.query,o={origin:SITE};
   try{
-    const [P,C,S,B,H,R,wa]=await Promise.all([...["products","categories","slides","posts"].map(list),list("stories").catch(()=>[]),list("reviews").catch(()=>[]),setting()]);
-    const d={P:P.sort((a,b)=>(b.created||0)-(a.created||0)),C:C.sort((a,b)=>String(a.name).localeCompare(b.name,"es")),S,B:B.filter(b=>b.published!==false).sort((a,b)=>(b.created||0)-(a.created||0)),H:H.filter(s=>s.published!==false).sort((a,b)=>(b.created||0)-(a.created||0)),R};o.short=shortcuts(d.C);o.wa=wa;d.wa=wa;
+    let d;try{d=await loadAll()}catch(e){if(!CACHE)throw e;d=CACHE}
+    o.short=shortcuts(d.C);o.wa=d.wa;
     const f=(L)=>L.find(x=>x.slug===slug||x.id===slug);let t="text/html; charset=utf-8",code=200,out;
     if(r==="home")out=home(d,o);
     else if(r==="cat"){const c=f(d.C);out=c?category(d,o,c):(code=404,notFound(d,o))}
