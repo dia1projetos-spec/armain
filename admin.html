@@ -36,6 +36,7 @@
       <button data-v="slides"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/></svg><span>Slides</span></button>
       <button data-v="blog"><svg viewBox="0 0 24 24"><path d="M5 20l1-4L17 5l3 3L9 19zM15 7l3 3"/></svg><span>Blog</span></button>
       <button data-v="historias"><svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 012-2h13v13H6a2 2 0 00-2 2zm0 0a2 2 0 002 2h13"/></svg><span>Historias</span></button>
+      <button data-v="reviews"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/></svg><span>Comentarios</span></button>
       <button data-v="socias"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 15.2c2.6.2 4.7 1.9 5.5 4.8"/></svg><span>Socias</span></button>
       <button data-v="config"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2 1a11 11 0 005 5l1-2 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><span>WhatsApp</span></button>
     </nav>
@@ -80,6 +81,11 @@
     <div id="v-historias" class="view">
       <div class="bar"><p class="hint">La historia detrás de cada perfume: casa, creador, inspiración y video de YouTube o Instagram. Se publican en <b>/historias</b>.</p><button class="btn" id="newH">+ Nueva historia</button></div>
       <div class="rows" id="hlist"></div>
+    </div>
+
+    <div id="v-reviews" class="view">
+      <div class="bar"><p class="hint">Opiniones que los clientes dejan en cada perfume. Se publican al instante; desde acá podés eliminar las que no quieras mostrar.</p></div>
+      <div class="rows" id="rvlist"></div>
     </div>
 
     <div id="v-socias" class="view">

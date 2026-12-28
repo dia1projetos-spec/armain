@@ -161,20 +161,28 @@ function category(d,o,c){
   return shell({...o,path:"/categoria/"+(c.slug||c.id),title:`${c.name} | Perfumes en ${NAME}`,desc:clip(c.desc||`Explorá nuestra selección de perfumes de ${c.name}. Fragancias elegidas por Armain Perfumería, con pedido simple por WhatsApp.`,158),
     ld:[crumbLd(o,bc),{"@context":"https://schema.org","@type":"CollectionPage",name:c.name,url:o.origin+"/categoria/"+(c.slug||c.id),inLanguage:"es-AR",mainEntity:{"@type":"ItemList",itemListElement:L.map((p,i)=>({"@type":"ListItem",position:i+1,url:o.origin+url(p),name:p.name}))}}]},body)}
 
-const prodLd=(o,p)=>({"@context":"https://schema.org","@type":"Product","@id":o.origin+url(p)+"#product",url:o.origin+url(p),name:p.name,image:[img(p.media,1200)],description:clip(p.desc||`${p.name}${p.brand?" de "+p.brand:""}, disponible en ${NAME}.`,300),sku:p.id,brand:{"@type":"Brand",name:p.brand||NAME},offers:{"@type":"Offer",url:o.origin+url(p),priceCurrency:"ARS",price:+p.price||0,priceValidUntil:day(Date.now()+365*864e5),availability:p.sold?"https://schema.org/SoldOut":"https://schema.org/InStock",itemCondition:"https://schema.org/NewCondition",seller:{"@type":"Organization",name:NAME}}});
+const stars=n=>"★★★★★☆☆☆☆☆".slice(5-Math.round(n),10-Math.round(n));
+const prodLd=(o,p,rv=[])=>({"@context":"https://schema.org","@type":"Product","@id":o.origin+url(p)+"#product",url:o.origin+url(p),name:p.name,image:[img(p.media,1200)],description:clip(p.desc||`${p.name}${p.brand?" de "+p.brand:""}, disponible en ${NAME}.`,300),sku:p.id,brand:{"@type":"Brand",name:p.brand||NAME},offers:{"@type":"Offer",url:o.origin+url(p),priceCurrency:"ARS",price:+p.price||0,priceValidUntil:day(Date.now()+365*864e5),availability:p.sold?"https://schema.org/SoldOut":"https://schema.org/InStock",itemCondition:"https://schema.org/NewCondition",seller:{"@type":"Organization",name:NAME}},...(rv.length?{aggregateRating:{"@type":"AggregateRating",ratingValue:(rv.reduce((a,r)=>a+(+r.rating||0),0)/rv.length).toFixed(1),reviewCount:rv.length},review:rv.slice(0,10).map(r=>({"@type":"Review",author:{"@type":"Person",name:r.name||"Cliente"},datePublished:day(r.created),reviewRating:{"@type":"Rating",ratingValue:+r.rating||5,bestRating:5},reviewBody:r.comment||""}))}:{})});
 
 function product(d,o,p){
   const pc=d.C.filter(c=>(p.cats||[]).includes(c.id)),rel=d.P.filter(x=>x.id!==p.id&&(x.cats||[]).some(c=>(p.cats||[]).includes(c))).slice(0,4);
-  const posts=d.B.filter(b=>(b.products||[]).includes(p.id)).slice(0,3),f=faqs(p.lpFaq),bc=[["Inicio","/"],...(pc[0]?[[pc[0].name,"/categoria/"+(pc[0].slug||pc[0].id)]]:[]),[p.name]];
+  const rv=(d.R||[]).filter(r=>r.productId===p.id).sort((a,b)=>(b.created||0)-(a.created||0)),avg=rv.length?rv.reduce((a,r)=>a+(+r.rating||0),0)/rv.length:0,posts=d.B.filter(b=>(b.products||[]).includes(p.id)).slice(0,3),f=faqs(p.lpFaq),bc=[["Inicio","/"],...(pc[0]?[[pc[0].name,"/categoria/"+(pc[0].slug||pc[0].id)]]:[]),[p.name]];
   const body=`<main id="main" class="wrap page">${crumbs(bc)}<article class="pdp"><div class="pdp-m">${media(p.media,p.name,1000,p.media?.type==="video"?"autoplay controls":"")}${p.sold?'<span class="ribbon big">Vendido</span>':""}</div>
 <div class="pdp-i">${p.brand?`<small class="eyebrow">${h(p.brand)}</small>`:""}<h1>${h(p.name)}</h1><p class="price">${money(p.price)}</p>
 ${p.sold?'<p class="soldmsg">Este perfume ya fue vendido. Mirá otras fragancias de la colección.</p>':addBtn(p,"big","Agregar al carrito")}
 ${p.desc?`<div class="prose">${md(p.desc)}</div>`:""}
 ${pc.length?`<p class="tags">${pc.map(c=>`<a href="/categoria/${c.slug||c.id}">${h(c.name)}</a>`).join("")}</p>`:""}
 ${p.lpOn?`<a class="lp-more" href="/lp/${p.slug||p.id}">Ver presentación del perfume →</a>`:""}</div></article>
-${faqHtml(f)}${posts.length?`<section><h2 class="title">Leé más sobre este perfume</h2><div class="pgrid">${posts.map(pcard).join("")}</div></section>`:""}
+${faqHtml(f)}<section class="reviews" id="opiniones"><h2 class="title">Opiniones de clientes</h2>
+${rv.length?`<p class="rev-avg"><span class="stars" aria-hidden="true">${stars(avg)}</span> <b>${avg.toFixed(1).replace(".",",")}</b> · ${rv.length} ${rv.length===1?"opinión":"opiniones"}</p><div class="rev-list" id="revList">${rv.map(r=>`<article class="rev"><p class="rev-h"><b>${h(r.name||"Cliente")}</b><span class="stars" role="img" aria-label="${+r.rating||5} de 5 estrellas">${stars(+r.rating||5)}</span><time>${long(r.created)}</time></p><p>${h(r.comment||"")}</p></article>`).join("")}</div>`:'<p class="rev-none" id="revNone">Todavía no hay opiniones de este perfume. ¡Sé la primera persona en contar qué te pareció!</p><div class="rev-list" id="revList"></div>'}
+<form class="rev-form" id="revForm" data-pid="${h(p.id)}" data-pname="${h(p.name)}"><h3>Dejá tu opinión</h3>
+<label>Tu nombre<input name="name" maxlength="30" autocomplete="given-name" placeholder="Solo tu primer nombre" required></label>
+<fieldset class="rev-stars"><legend>Tu clasificación</legend>${[5,4,3,2,1].map(n=>`<input type="radio" id="rs${n}" name="rating" value="${n}" required><label for="rs${n}" aria-label="${n} estrellas">★</label>`).join("")}</fieldset>
+<label>Tu comentario<textarea name="comment" rows="3" maxlength="500" placeholder="Contanos qué te pareció el perfume…" required></textarea></label>
+<input name="web" class="rev-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn" type="submit">Publicar opinión</button><p class="rev-msg" role="status"></p></form></section>${posts.length?`<section><h2 class="title">Leé más sobre este perfume</h2><div class="pgrid">${posts.map(pcard).join("")}</div></section>`:""}
 ${rel.length?`<section><h2 class="title">También te puede gustar</h2><div id="grid">${rel.map(x=>card(x,d)).join("")}</div></section>`:""}</main>`;
-  return shell({...o,type:"product",path:url(p),title:clip(`${p.name}${p.brand?" – "+p.brand:""} | ${NAME}`,66),desc:clip(`${p.name}${p.brand?" de "+p.brand:""} a ${money(p.price)}${p.sold?" (vendido)":""}. ${p.desc||"Comprá en "+NAME+" con pedido simple por WhatsApp."}`,158),image:img(p.media,1200),ld:[prodLd(o,p),crumbLd(o,bc),faqLd(f)]},body)}
+  return shell({...o,type:"product",path:url(p),title:clip(`${p.name}${p.brand?" – "+p.brand:""} | ${NAME}`,66),desc:clip(`${p.name}${p.brand?" de "+p.brand:""} a ${money(p.price)}${p.sold?" (vendido)":""}. ${p.desc||"Comprá en "+NAME+" con pedido simple por WhatsApp."}`,158),image:img(p.media,1200),ld:[prodLd(o,p,rv),crumbLd(o,bc),faqLd(f)]},body)}
 
 function landing(d,o,p){
   const B=lines(p.lpBenefits),f=faqs(p.lpFaq),notes=[["Notas de salida",p.lpTop],["Notas de corazón",p.lpHeart],["Notas de fondo",p.lpBase]].filter(n=>n[1]);
@@ -246,8 +254,8 @@ const llms=(d,o)=>`# ${NAME}\n\n> Perfumería online de Argentina. Fragancias se
 module.exports=async(req,res)=>{
   const {r="home",slug=""}=req.query,o={origin:SITE};
   try{
-    const [P,C,S,B,H,wa]=await Promise.all([...["products","categories","slides","posts"].map(list),list("stories").catch(()=>[]),setting()]);
-    const d={P:P.sort((a,b)=>(b.created||0)-(a.created||0)),C:C.sort((a,b)=>String(a.name).localeCompare(b.name,"es")),S,B:B.filter(b=>b.published!==false).sort((a,b)=>(b.created||0)-(a.created||0)),H:H.filter(s=>s.published!==false).sort((a,b)=>(b.created||0)-(a.created||0))};o.short=shortcuts(d.C);o.wa=wa;d.wa=wa;
+    const [P,C,S,B,H,R,wa]=await Promise.all([...["products","categories","slides","posts"].map(list),list("stories").catch(()=>[]),list("reviews").catch(()=>[]),setting()]);
+    const d={P:P.sort((a,b)=>(b.created||0)-(a.created||0)),C:C.sort((a,b)=>String(a.name).localeCompare(b.name,"es")),S,B:B.filter(b=>b.published!==false).sort((a,b)=>(b.created||0)-(a.created||0)),H:H.filter(s=>s.published!==false).sort((a,b)=>(b.created||0)-(a.created||0)),R};o.short=shortcuts(d.C);o.wa=wa;d.wa=wa;
     const f=(L)=>L.find(x=>x.slug===slug||x.id===slug);let t="text/html; charset=utf-8",code=200,out;
     if(r==="home")out=home(d,o);
     else if(r==="cat"){const c=f(d.C);out=c?category(d,o,c):(code=404,notFound(d,o))}

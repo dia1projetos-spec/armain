@@ -93,6 +93,34 @@ if(hero){
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in-view");io.unobserve(e.target)}}),{threshold:.12});
 $$(".rv").forEach(x=>io.observe(x));
 
+/* ---------- opiniones de clientes ---------- */
+const revForm=$("#revForm");
+if(revForm){
+  revForm.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const fd=new FormData(revForm),msg=revForm.querySelector(".rev-msg"),btn=revForm.querySelector("[type=submit]");
+    if(fd.get("web"))return;
+    const name=String(fd.get("name")||"").trim().split(/\s+/)[0].slice(0,30);
+    const rating=+fd.get("rating"),comment=String(fd.get("comment")||"").trim().slice(0,500);
+    if(!name||!(rating>=1&&rating<=5)||comment.length<3){msg.textContent="Completá tu nombre, las estrellas y un comentario.";return}
+    const key="armain_rev_"+revForm.dataset.pid;
+    if(Date.now()-(+localStorage.getItem(key)||0)<864e5){msg.textContent="Ya dejaste tu opinión de este perfume hoy. ¡Gracias!";return}
+    btn.disabled=true;msg.textContent="Publicando…";
+    try{
+      const F=await import("./firebase.js");
+      await F.addDoc(F.collection(F.db,"reviews"),{productId:revForm.dataset.pid,productName:revForm.dataset.pname,name,rating,comment,created:Date.now()});
+      localStorage.setItem(key,String(Date.now()));
+      const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const st="★★★★★☆☆☆☆☆".slice(5-rating,10-rating);
+      $("#revNone")?.remove();
+      $("#revList").insertAdjacentHTML("afterbegin",`<article class="rev"><p class="rev-h"><b>${esc(name)}</b><span class="stars">${st}</span><time>recién</time></p><p>${esc(comment)}</p></article>`);
+      revForm.reset();msg.textContent="¡Gracias! Tu opinión ya está publicada.";
+      toast("Opinión publicada. ¡Gracias!");
+    }catch(x){msg.textContent="No se pudo publicar. Reintentá en un momento."}
+    btn.disabled=false;
+  });
+}
+
 /* ---------- PWA ---------- */
 let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
 $$("[data-install]").forEach(b=>b.onclick=async()=>{closeSheet(true);if(dp){dp.prompt();dp=null}else toast("En iPhone: tocá Compartir y luego «Agregar a inicio». En Android o PC: menú del navegador → «Instalar app».")});

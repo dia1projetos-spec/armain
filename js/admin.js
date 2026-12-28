@@ -1,6 +1,6 @@
 import * as F from "./firebase.js";
 const {db,auth,esc,money,opt}=F,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let P=[],C=[],S=[],B=[],I=[],H=[],WA="",editP=null,editC=null,editB=null,editI=null,editH=null;
+let P=[],C=[],S=[],B=[],I=[],H=[],RV=[],WA="",editP=null,editC=null,editB=null,editI=null,editH=null;
 
 const toast=(m,bad)=>{const t=$("#toast");t.textContent=m;t.className="on"+(bad?" bad":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="",3800)};
 const errMsg=e=>e.code==="permission-denied"||/permission/i.test(e.message)?"Sin permiso: tu email debe coincidir con el de las reglas de Firestore.":e.message||"Ocurrió un error";
@@ -54,7 +54,7 @@ $("#loginForm").onsubmit=async e=>{e.preventDefault();const b=$("#lbtn"),er=$("#
 $$("[data-out]").forEach(b=>b.onclick=()=>F.signOut(auth));
 
 /* ---------- navegación ---------- */
-const T={home:"Resumen",products:"Productos",cats:"Categorías",slides:"Slides del inicio",blog:"Blog",historias:"Historias de perfumes",socias:"Socias · compras y ganancia",config:"WhatsApp de pedidos"};
+const T={home:"Resumen",products:"Productos",cats:"Categorías",slides:"Slides del inicio",blog:"Blog",historias:"Historias de perfumes",reviews:"Comentarios de clientes",socias:"Socias · compras y ganancia",config:"WhatsApp de pedidos"};
 function go(v){$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));$("#vt").textContent=T[v];scrollTo(0,0)}
 $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 
@@ -62,8 +62,8 @@ async function refresh(){
   try{[P,C,S,B,I]=await Promise.all(["products","categories","slides","posts","inventory"].map(read));
     const c=await F.getDoc(F.doc(db,"settings","main"));WA=c.exists()?c.data().whatsapp||"":"";}
   catch(e){toast(errMsg(e),1)}
-  try{H=await read("stories")}catch{H=[]}
-  drawP();drawC();drawS();drawB();drawH();drawI();drawHome();$("#wn").value=WA;$("#wtest").hidden=!WA;if(WA)$("#wtest").href="https://wa.me/"+WA;
+  try{H=await read("stories")}catch{H=[]} try{RV=await read("reviews")}catch{RV=[]}
+  drawP();drawC();drawS();drawB();drawH();drawRV();drawI();drawHome();$("#wn").value=WA;$("#wtest").hidden=!WA;if(WA)$("#wtest").href="https://wa.me/"+WA;
 }
 function drawHome(){
   const vs=S.filter(s=>s.active!==false).length;
@@ -369,3 +369,10 @@ $("#cf").onsubmit=async e=>{e.preventDefault();const n=$("#wn").value.replace(/\
 const ver=async()=>{try{return (await (await fetch("/version.json",{cache:"no-store"})).json()).v}catch{}};
 let V0=null;ver().then(v=>V0=v);
 document.addEventListener("visibilitychange",async()=>{if(document.hidden)return;const v=await ver();if(V0&&v&&v!==V0&&$$(".mod").every(m=>m.hidden))location.reload()});
+
+/* ---------- comentarios de clientes ---------- */
+function drawRV(){
+  const st=n=>"★★★★★☆☆☆☆☆".slice(5-Math.round(n||5),10-Math.round(n||5));
+  $("#rvlist").innerHTML=RV.length?RV.map(r=>`<div class="row"><div><b>${esc(r.name||"Cliente")} <span style="color:var(--gold,#c4a46b)">${st(r.rating)}</span></b><small>${esc(r.productName||P.find(p=>p.id===r.productId)?.name||"Perfume")} · ${new Date(r.created||0).toLocaleDateString("es-AR")}</small><p style="margin:6px 0 0">${esc(r.comment||"")}</p></div><div class="ac"><button class="btn sm danger" data-rvx="${r.id}">Eliminar</button></div></div>`).join(""):'<div class="empty">Todavía no hay comentarios. Cuando un cliente deje su opinión en un perfume, va a aparecer acá.</div>';
+}
+$("#rvlist").onclick=e=>{const b=e.target.closest("button[data-rvx]");if(b)del("reviews",b.dataset.rvx,"¿Eliminar este comentario?",refresh)};
