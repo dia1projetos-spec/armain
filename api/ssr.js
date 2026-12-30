@@ -71,6 +71,7 @@ const IC={menu:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></sv
 function shell(o,body){
   const c=o.origin+o.path,og=o.image||o.origin+"/img/icon-512.png";
   return `<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-TELMFFRH0X"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-TELMFFRH0X")</script>
 <meta name="google-site-verification" content="q6SzJW_7IKOkQlrDRTAA5droj8VOcTDpRnDJ9mG3C_c" />
 <title>${h(o.title)}</title><meta name="description" content="${h(o.desc)}">
 <meta name="robots" content="${o.noindex?"noindex,nofollow":"index,follow,max-image-preview:large,max-snippet:-1"}">
